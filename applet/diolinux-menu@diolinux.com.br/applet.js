@@ -292,7 +292,7 @@ class DiolinuxMenu extends Applet.IconApplet {
             this._appsBox.add(button, { x_fill: true });
             let row = { app, button, cats, name: normalize(app.get_name()),
                         text: normalize([app.get_name(), app.get_description(), app.get_keywords(), app.get_id()].join(' ')) };
-            button.connect('notify::hover', () => { if (button.hover) this._select(row, false); });
+            button.connect('notify::hover', () => { if (button.hover && this._pointerMoved()) this._select(row, false); });
             return row;
         });
 
@@ -308,9 +308,17 @@ class DiolinuxMenu extends Applet.IconApplet {
 
     get _query() { return normalize(this._entry.get_text().trim()); }
 
+    // A lista muda sob o ponteiro parado enquanto se digita; isso não é escolha
+    // do usuário e não pode trocar o que o Enter vai abrir.
+    _pointerMoved() {
+        let [x, y] = global.get_pointer();
+        return !this._pointer || x !== this._pointer[0] || y !== this._pointer[1];
+    }
+
     // Mostra os apps da categoria ou, havendo busca, os que casam com ela.
     _filter() {
         this._closeContext();
+        this._pointer = global.get_pointer();
         let words = this._query.split(/\s+/).filter(w => w);
         for (let row of this._rows)
             row.button.visible = words.length ? words.every(w => row.text.includes(w))

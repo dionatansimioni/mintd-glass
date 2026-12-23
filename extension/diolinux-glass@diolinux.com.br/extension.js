@@ -7,6 +7,7 @@ const Me = imports.ui.extension.getCurrentExtension();
 const { BlurBehind } = Me.imports.blur;
 const { WindowDecorator } = Me.imports.windows;
 const { PanelDocker } = Me.imports.panels;
+const { MenuSpacer } = Me.imports.menus;
 
 let instance = null;
 
@@ -15,6 +16,7 @@ class DiolinuxGlass {
         this._blurs = new Map();   // ator -> BlurBehind
         this._windows = null;
         this._docker = new PanelDocker();
+        this._spacer = new MenuSpacer();
         this.settings = new Settings.ExtensionSettings(this, uuid);
         let all = () => { this._applyBlur(); this._applyWindows(); };
         this.settings.bind('blur-enabled', 'blurEnabled', all);
@@ -76,6 +78,7 @@ class DiolinuxGlass {
 
     destroy() {
         this._docker.destroy();
+        this._spacer.destroy();
         this._clearBlur();
         if (this._windows) this._windows.destroy();
         this.settings.finalize();

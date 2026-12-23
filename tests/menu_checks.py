@@ -13,7 +13,7 @@ time.sleep(1)
 img = Image.open(shot).convert("RGB")
 app.terminate()
 
-green = lambda p: p[1] > 60 and p[1] > 1.6 * max(p[0], p[2])    # a sombra escurece o verde
+green = lambda p: p[1] > 105 and p[1] > 1.6 * max(p[0], p[2])    # sombra: 130+; vidro do menu: ~73
 xs = [x for x in range(img.width) if img.getpixel((x, img.height // 4))[1] > 200 > img.getpixel((x, img.height // 4))[0]]
 if not xs:
     sys.exit("FALHA janela de teste não apareceu")

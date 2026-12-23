@@ -12,6 +12,7 @@
     "border": "rgba(15, 17, 23, 0.12)",
     "glass": "rgba(246, 247, 250, 0.78)",
     "glass_strong": "rgba(246, 247, 250, 0.90)",
+    "overlay": "rgba(246, 247, 250, 0.97)",
     "glass_edge": "rgba(255, 255, 255, 0.65)",
     "hover": "rgba(15, 17, 23, 0.09)",
     "pressed": "rgba(15, 17, 23, 0.16)",
@@ -20,7 +21,13 @@
     "danger": "#c01c28",
     "mark": "#1a1c22",
     "tooltip": "rgba(246, 247, 250, 0.82)",
-    "danger_bg": "rgba(192, 28, 40, 0.12)"
+    "danger_bg": "rgba(192, 28, 40, 0.12)",
+    "card": "rgba(255, 255, 255, 0.62)",
+    "warning_bg": "rgba(214, 110, 20, 0.18)",
+    "info_bg": "rgba(43, 120, 201, 0.14)",
+    "menu_glass": "rgba(246, 247, 250, 0.84)",
+    "shadow_window": "0 10px 28px 1px rgba(15, 17, 23, 0.26), 0 2px 6px rgba(15, 17, 23, 0.16)",
+    "shadow_backdrop": "0 5px 16px rgba(15, 17, 23, 0.18), 0 1px 4px rgba(15, 17, 23, 0.12)"
   },
   "dark": {
     "base": "Mint-Y-Dark-Blue",
@@ -35,6 +42,7 @@
     "border": "rgba(255, 255, 255, 0.10)",
     "glass": "rgba(15, 17, 23, 0.66)",
     "glass_strong": "rgba(15, 17, 23, 0.86)",
+    "overlay": "rgba(15, 17, 23, 0.97)",
     "glass_edge": "rgba(255, 255, 255, 0.14)",
     "hover": "rgba(255, 255, 255, 0.12)",
     "pressed": "rgba(255, 255, 255, 0.20)",
@@ -43,6 +51,12 @@
     "danger": "#ff8a8f",
     "mark": "#ffffff",
     "tooltip": "rgba(15, 17, 23, 0.74)",
-    "danger_bg": "rgba(240, 74, 80, 0.20)"
+    "danger_bg": "rgba(240, 74, 80, 0.20)",
+    "card": "rgba(255, 255, 255, 0.06)",
+    "warning_bg": "rgba(242, 140, 60, 0.24)",
+    "info_bg": "rgba(43, 120, 201, 0.30)",
+    "menu_glass": "rgba(15, 17, 23, 0.76)",
+    "shadow_window": "0 10px 28px 1px rgba(0, 0, 0, 0.46), 0 2px 6px rgba(0, 0, 0, 0.30)",
+    "shadow_backdrop": "0 5px 16px rgba(0, 0, 0, 0.32), 0 1px 4px rgba(0, 0, 0, 0.22)"
   }
 }

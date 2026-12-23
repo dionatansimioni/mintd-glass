@@ -43,6 +43,10 @@ retira essa permissão.
 
 ## Limitações conhecidas
 
+- OSD, notificações e Alt+Tab são quase sólidos, sem blur. Popovers (balões
+  dentro das janelas) também.
+- Alguns apps GTK4 com barra própria, como o Fontes, deixam o botão fechar
+  cerca de 3 px mais baixo.
 - O vidro vale para apps GTK3, GTK4 e libadwaita. Apps Qt, Electron e outros
   recebem os cantos arredondados, mas mantêm as próprias cores.
 
@@ -54,6 +58,15 @@ retira essa permissão.
 `tools/nested.sh COMANDO` abre um Cinnamon isolado, sem afetar a sua sessão.
 Os temas são gerados por `tools/build-theme.py` a partir do Mint-Y instalado.
 Os testes requerem Pillow e gitleaks.
+
+### Auditoria visual
+
+`tools/audit.py` abre programas em uma sessão isolada, captura cada janela e
+mede a distância do botão fechar até as bordas (o padrão é 20 px):
+
+```sh
+NEST_SETUP=$PWD/tests/nested-setup.sh tools/nested.sh python3 tools/audit.py /tmp/telas "calc=gnome-calculator"
+```
 
 ## Licenças
 

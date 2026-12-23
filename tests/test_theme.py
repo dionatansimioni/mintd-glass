@@ -53,6 +53,16 @@ class Theme(unittest.TestCase):
                 self.assertGreaterEqual(contrast(rgba(p["fg"]), over(rgba(p["tooltip"]), wall)), 4.5, f"{mode} dica")
                 self.assertGreaterEqual(contrast(rgba(p["mark"]), over(rgba(p["glass"]), wall)), 3, f"{mode} indicador")
 
+    def test_no_black_lines(self):
+        """Nenhuma borda quase preta nem contorno de 1px do Mint-Y no tema escuro."""
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
+            css = (pathlib.Path(tmp) / "themes/Diolinux-Dark/gtk-3.0/gtk.css").read_text()
+            self.assertNotRegex(css, r"(?i)#(202023|18181b|050506)")
+            for png in pathlib.Path(tmp).glob("themes/*/gtk-3.0/assets/*.png"):
+                from PIL import Image
+                Image.open(png).load()    # a recoloração não pode corromper a imagem
+
     def test_placeholders_and_accent(self):
         for t in self.themes:
             for f in t.rglob("*.css"):

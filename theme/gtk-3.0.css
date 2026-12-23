@@ -2,20 +2,24 @@
 
    Regra geral: a janela é vidro; barras e laterais são transparentes e deixam
    esse vidro aparecer; áreas de conteúdo (.view) são opacas, para leitura.
-   Popups não recebem blur, por isso ficam opacos. */
+   Menus também são vidro (a extensão os desfoca); popovers são desenhados pelo
+   próprio app dentro da janela, sem blur possível, e por isso ficam opacos. */
 
 /* ---- Vidro ---- */
-window.background:not(.popup):not(.solid-csd):not(.nemo-desktop-window) { background-color: {{glass}}; color: {{fg}}; }
-window.background:not(.popup) headerbar, window.background:not(.popup) .titlebar,
-window.background:not(.popup) menubar, window.background:not(.popup) toolbar,
-window.background:not(.popup) .primary-toolbar, window.background:not(.popup) .inline-toolbar,
-window.background:not(.popup) statusbar, window.background:not(.popup) searchbar > revealer > box,
-window.background:not(.popup) actionbar > revealer > box,
+/* Usada também no gtk.css do usuário (theme/user-gtk-3.0.css). */
+@define-color diolinux_glass {{glass}};
+.background:not(.popup):not(.solid-csd):not(.nemo-desktop-window) { background-color: {{glass}}; color: {{fg}}; }
+.background:not(.popup) headerbar, .background:not(.popup) .titlebar,
+.background:not(.popup) menubar, .background:not(.popup) toolbar,
+.background:not(.popup) .primary-toolbar, .background:not(.popup) .inline-toolbar,
+.background:not(.popup) statusbar, .background:not(.popup) searchbar > revealer > box,
+.background:not(.popup) actionbar > revealer > box,
 .sidebar, .sidebar scrolledwindow, .sidebar viewport, .sidebar list, .sidebar .view, .sidebar row, stacksidebar list,
 placessidebar, placessidebar list, placessidebar row {
-  background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; }
+  background-color: transparent; background-image: none; border: none; border-image: none; box-shadow: none; }
 /* O GTK3 não pinta o fundo da janela atrás da barra de título. */
-window.background.csd:not(.popup) > .titlebar, window.background.csd:not(.popup) > headerbar.titlebar { background-color: {{glass}}; }
+.background.csd:not(.popup) > .titlebar, .background.csd:not(.popup) > headerbar.titlebar { background-color: {{glass}}; }
+messagedialog .dialog-action-area button { border-color: {{border}}; }
 notebook, notebook > stack, notebook > header, notebook > header.top { background-color: transparent; border-color: {{border}}; }
 .view:not(:selected), iconview:not(:selected), textview > text:not(:selected), treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: {{view}}; }
 .sidebar .view:not(:selected), .sidebar iconview:not(:selected),
@@ -25,9 +29,25 @@ notebook, notebook > stack, notebook > header, notebook > header.top { backgroun
 
 scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, scrolledwindow undershoot.right { background-image: none; background-color: transparent; }
 
+/* Diálogos são nós "dialog" e "messagedialog", não "window": por isso as
+   regras gerais usam a classe .background, comum a todos. */
+
 /* ---- Formas ---- */
-window.csd decoration, .csd.popup decoration { border-radius: 12px; }
+/* Só sombra: o contorno de 1px do Mint-Y parecia uma linha preta. */
+.background.csd:not(.popup) decoration { border-radius: 12px; box-shadow: {{shadow_window}}; }
+.background.csd:not(.popup) decoration:backdrop { box-shadow: {{shadow_backdrop}}; }
+.csd.popup decoration { border-radius: 12px; box-shadow: 0 4px 14px {{shadow}}; }
+.background.csd.maximized:not(.popup) decoration, .background.csd.fullscreen:not(.popup) decoration, .background.csd.tiled:not(.popup) decoration { border-radius: 0; box-shadow: none; }
+
+/* Toda barra de título tem 40px: assim o botão fechar fica sempre com o centro
+   a 20px do topo e da direita, com ou sem headerbar. */
 .titlebar, headerbar { border-radius: 12px 12px 0 0; }
+.background headerbar, .background headerbar.default-decoration, .background .titlebar:not(headerbar), .background .titlebar.default-decoration { min-height: 40px; padding: 0 9px; }
+.background headerbar button:not(.titlebutton), .background headerbar entry { min-height: 22px; padding-top: 3px; padding-bottom: 3px; margin-top: 4px; margin-bottom: 4px; }
+.background headerbar button.titlebutton, .background .titlebar button.titlebutton { min-width: 20px; min-height: 20px; padding: 2px 1px; margin: 0; }
+.background headerbar .title, .background headerbar .subtitle { padding-top: 0; padding-bottom: 0; }
+.background headerbar .subtitle { font-size: 0.75em; }
+
 button, entry, spinbutton, combobox button { border-radius: 9px; transition: background-color 150ms ease, box-shadow 150ms ease; }
 .linked:not(.vertical) > button:not(:first-child):not(:last-child) { border-radius: 0; }
 .linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: 9px 0 0 9px; }
@@ -37,13 +57,60 @@ button, entry, spinbutton, combobox button { border-radius: 9px; transition: bac
 window.popup, window.background.popup { background-color: transparent; }
 /* O Mint-Y usa ".csd menu"; o mesmo peso aqui, para vencer. */
 menu, .menu, .context-menu, .csd menu, .csd .menu, .csd .context-menu {
-  border-radius: 12px; padding: 6px; border: none; background-color: {{surface}}; color: {{fg}}; }
+  border-radius: 12px; padding: 6px; border: none; background-color: {{menu_glass}}; color: {{fg}}; }
 menu menuitem, .menu menuitem { border-radius: 8px; padding: 6px 10px; }
 menu separator, .menu separator, .csd menu separator, .csd .menu separator { background-color: {{border}}; margin: 4px 8px; }
-popover.background { border-radius: 14px; }
+popover.background { border-radius: 14px; background-color: {{surface}}; border-color: {{border}}; }
 menubar { padding: 0 6px; }
 menubar > menuitem { border-radius: 8px; padding: 5px 9px; }
 menubar > menuitem:hover { background-color: {{hover}}; color: {{fg}}; box-shadow: none; }
+
+/* ---- Cartões e listas ---- */
+/* Agrupamentos (como nas Configurações): cartão claro sobre o vidro. */
+frame > border, .frame { border-color: {{border}}; border-radius: 12px; }
+frame.view, frame.view:not(:selected) { background-color: {{card}}; border-radius: 12px; }
+list { background-color: transparent; }
+list > row, row.activatable { border-radius: 8px; }
+.sidebar list > row, stacksidebar list > row, list.sidebar > row { margin: 1px 6px; }
+scrolledwindow.frame { background-color: {{card}}; border-radius: 12px; }
+.frame viewport, .frame .view:not(:selected), frame .view:not(:selected),
+.frame treeview.view:not(:selected):not(.progressbar):not(.trough), frame treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: transparent; }
+.nemo-window .nemo-window-pane .view:not(:selected), .nemo-window .nemo-window-pane treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: {{view}}; }
+/* Cada célula é pintada à parte; com raio, sobrariam vãos entre as linhas. */
+treeview.view, treeview.view.cell, treeview.view.cell:selected { border-radius: 0; }
+treeview.view header button { background-color: transparent; background-image: none; border-color: {{border}}; border-radius: 0; box-shadow: none; }
+separator, .separator { background-color: {{border}}; }
+paned > separator { background-image: none; background-color: {{border}}; }
+.cs-category-view:not(:selected), .cs-category-view .view:not(:selected), .cs-category-view iconview:not(:selected), iconview.cs-category-view:not(:selected) { background-color: transparent; }
+
+/* ---- Interruptores ---- */
+/* Em CSS, e não nos PNGs do Mint-Y: desligado e ligado contrastam no vidro. */
+switch, headerbar switch, .primary-toolbar switch, .primary-toolbar toolbar switch, row:selected switch, infobar switch, menuitem:hover switch {
+  background-image: none; background-color: {{pressed}}; border-radius: 999px; min-width: 42px; min-height: 22px; }
+switch slider { min-width: 16px; min-height: 16px; margin: 3px; border-radius: 999px; background-color: #ffffff; background-image: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+switch:checked, headerbar switch:checked, .primary-toolbar switch:checked, .primary-toolbar toolbar switch:checked, infobar switch:checked { background-image: none; background-color: {{accent}}; }
+row:selected switch:checked, menuitem:hover switch:checked { background-image: none; background-color: #ffffff; }
+row:selected switch:checked slider, menuitem:hover switch:checked slider { background-color: {{accent}}; }
+switch:disabled, switch:checked:disabled, headerbar switch:disabled, headerbar switch:checked:disabled,
+.primary-toolbar switch:disabled, .primary-toolbar switch:checked:disabled,
+row:selected switch:disabled, row:selected switch:checked:disabled { background-image: none; opacity: 0.5; }
+
+scale slider, .background scale slider { background-color: #ffffff; background-image: none; border-color: {{border}}; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
+
+/* ---- Barras ---- */
+.inline-toolbar button { border-color: transparent; }
+infobar > revealer > box { border: none; border-radius: 10px; margin: 6px; box-shadow: none; color: {{fg}}; }
+infobar label, infobar button, infobar button image, infobar button:hover { color: {{fg}}; }
+infobar.warning > revealer > box { background-color: {{warning_bg}}; }
+infobar.error > revealer > box { background-color: {{danger_bg}}; }
+infobar.info > revealer > box, infobar.question > revealer > box { background-color: {{info_bg}}; }
+infobar button { background-color: {{hover}}; background-image: none; border-color: transparent; }
+infobar button:hover { background-color: {{pressed}}; }
+
+/* Ação principal na cor de destaque, e não no verde do Mint. */
+button.suggested-action:not(:disabled) { background-color: {{accent}}; background-image: none; border-color: transparent; color: {{on_accent}}; }
+button.suggested-action:not(:disabled):hover { background-color: shade({{accent}}, 1.12); }
+button.suggested-action:not(:disabled):active { background-color: shade({{accent}}, 0.88); }
 
 /* ---- Nemo ---- */
 .nemo-window toolbar.primary-toolbar { padding: 5px 8px; }

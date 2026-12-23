@@ -143,6 +143,9 @@ try:
         time.sleep(0.6)
         check("blur imediatamente abaixo do menu", js("var p=menu.get_previous_sibling();p.get_n_children()==1&&p.visible&&p.width==menu.width") == "true")
         shot("menu")
+        wait("imports.ui.main.getPanels().find(p=>p).actor.y>=menu.y+menu.height", 2)
+        gaps = json.loads(js("JSON.stringify([menu.x,global.stage.width-menu.x-menu.width,imports.ui.main.getPanels().find(p=>p).actor.y-menu.y-menu.height])"))
+        check("menu com margem na lateral e sem cobrir o painel", gaps[0] == 8 and gaps[1] >= 8 and gaps[2] >= 0, gaps)
         # Sem o conteúdo do menu sobra só fundo + blur: não pode haver borda nítida,
         # nem com uma janela translúcida (Nemo) atrás.
         js("menu.get_child().opacity=0;1")
@@ -157,10 +160,13 @@ try:
 
         # Vazamento: abrir e fechar não pode acumular atores.
         count = "imports.ui.main.uiGroup.get_n_children()"
-        js('var ap=menu._delegate.launcher;ap._entry.set_text("calcul");1')
-        time.sleep(0.2)
-        found = js("ap._visibleRows().map(r=>r.app.get_id()).join()")
-        check("busca encontra e seleciona a Calculadora", "Calculator" in found and "Calculator" in js("ap._selected.app.get_id()"), found)
+        # Numa avaliação só: o mouse real pode passar pela janela de teste.
+        found, first, after = json.loads(js(
+            'var ap=menu._delegate.launcher;ap._entry.set_text("calcul");var first=ap._selected.app.get_id();'
+            'var other=ap._visibleRows().find(r=>r!==ap._selected);if(other){other.button.hover=false;other.button.hover=true}'
+            'JSON.stringify([ap._visibleRows().map(r=>r.app.get_id()),first,ap._selected.app.get_id()])'))
+        check("busca encontra e seleciona a Calculadora", "Calculator" in first, found)
+        check("ponteiro parado não rouba a seleção da busca", after == first, after)
         js("ap._entry.set_text('');ap._openContext(ap._selected?ap._selected.app:ap._rows[0].app,ap._rows[0].button);1")
         time.sleep(0.4)
         shot("contexto")

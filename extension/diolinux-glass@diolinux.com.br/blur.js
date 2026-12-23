@@ -9,6 +9,7 @@ const GObject = imports.gi.GObject;
 const Main = imports.ui.main;
 const Me = imports.ui.extension.getCurrentExtension();
 const { BlurPass, GlassPass } = Me.imports.effects;
+const { surfacesOf } = Me.imports.surfaces;
 
 const REDUCTION = 4;    // reduzir antes de desfocar custa ~1/16 dos pixels
 const MARGIN = 64;      // sobra em volta, em pixels da tela, para a borda não escurecer
@@ -120,15 +121,14 @@ var BlurBehind = class {
     }
 };
 
-// Cópia viva de uma janela, para a cena que outra janela desfoca. Clona só a
-// superfície: o blur da própria janela copiada fica de fora, senão cada nível
+// Cópia viva de uma janela, para a cena que outra janela desfoca. Clona só as
+// superfícies: o blur da própria janela copiada fica de fora, senão cada nível
 // da pilha redesenharia todos os que estão abaixo dele.
 class WindowLayer {
     constructor(source) {
         this._source = source;
         this.actor = new Clutter.Actor();
-        this._clone = new Clutter.Clone();
-        this.actor.add_child(this._clone);
+        this._clones = [];
         // Segue a janela inclusive nas animações de abrir, fechar e minimizar.
         this._bindings = ['x', 'y', 'width', 'height', 'scale-x', 'scale-y', 'pivot-point',
                           'translation-x', 'translation-y', 'opacity', 'visible']
@@ -137,16 +137,22 @@ class WindowLayer {
 
     // Janela que não cruza a área desfocada não é desenhada nem causa redesenho.
     sync(area) {
-        let surface = this._source.get_children().find(c => c.toString().includes('MetaSurfaceActor'));
-        if (!surface) {
-            this._clone.visible = false;
-            return;
+        let surfaces = surfacesOf(this._source);
+        while (this._clones.length > surfaces.length) this._clones.pop().destroy();
+        while (this._clones.length < surfaces.length) {
+            let clone = new Clutter.Clone();
+            this._clones.push(clone);
+            this.actor.add_child(clone);
         }
-        if (this._clone.source !== surface) this._clone.source = surface;
-        this._clone.set_position(surface.x, surface.y);
         let { x, y, width, height } = this._source;
-        this._clone.visible = x < area.x + area.width && x + width > area.x &&
-                              y < area.y + area.height && y + height > area.y;
+        let near = x < area.x + area.width && x + width > area.x &&
+                   y < area.y + area.height && y + height > area.y;
+        surfaces.forEach((surface, i) => {
+            let clone = this._clones[i];
+            if (clone.source !== surface) clone.source = surface;
+            clone.set_position(surface.x, surface.y);
+            clone.visible = near && surface.visible;
+        });
     }
 
     destroy() {

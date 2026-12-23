@@ -6,7 +6,7 @@ acrescentamos as camadas de theme/. Assim o tema acompanha o Mint.
 
 Uso: tools/build-theme.py [DESTINO]   (padrão: dist; cria themes/ e icons/)
 """
-import configparser, json, pathlib, re, shutil, sys
+import binascii, configparser, json, pathlib, re, shutil, struct, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SYSTEM = pathlib.Path("/usr/share/themes")
@@ -23,6 +23,44 @@ def recolor(text, accent):
     text = re.sub(re.escape(MINT_ACCENT), accent, text, flags=re.I)
     rgb = lambda h: ", ".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
     return text.replace(f"rgba({rgb(MINT_ACCENT)},", f"rgba({rgb(accent)},")
+
+
+# Cinzas do Mint-Y -> tons do Diolinux. As bordas quase pretas viram a borda
+# suave da paleta; os fundos ganham o mesmo tom azulado das outras superfícies.
+NEUTRALS = {
+    "dark": {"#202023": "border", "#18181b": "border", "#050506": "border", "#080808": "border",
+             "#222226": "#13161d", "#2e2e33": "#1a1d26", "#2c2c31": "#1a1d26", "#27272b": "#171a22", "#313136": "#20242e",
+             "#333339": "#282c37", "#38383e": "#2f3440", "#44444c": "#3a404e", "#46464e": "#3a404e"},
+    "light": {"#c8c8ce": "border", "#adadb5": "border"},
+}
+
+
+def soften(text, mode):
+    """Troca os cinzas e os cantos quase retos (2 e 3px) do Mint-Y em CSS GTK."""
+    for old, new in NEUTRALS[mode].items():
+        text = re.sub(re.escape(old), PALETTE[mode].get(new, new), text, flags=re.I)
+    return re.sub(r"(border-(?:[a-z]+-[a-z]+-)?radius:)([^;}]*)",
+                  lambda m: m[1] + re.sub(r"\b[23]px", "8px", m[2]), text)
+
+
+def recolor_png(path, accent):
+    """Recolore PNGs indexados (interruptores, caixas de seleção) pela paleta.
+
+    Cada cor muda na proporção do azul que contém, o que preserva o serrilhado.
+    """
+    old, new = ([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (MINT_ACCENT, accent))
+    data, out, pos = path.read_bytes(), [], 8
+    while pos < len(data):
+        size, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = bytearray(data[pos + 8:pos + 8 + size])
+        if kind == b"PLTE":
+            for i in range(0, size, 3):
+                part = max(0, min(1, (body[i + 2] - body[i]) / (old[2] - old[0])))
+                for c in range(3):
+                    body[i + c] = max(0, min(255, round(body[i + c] + part * (new[c] - old[c]))))
+        out.append(struct.pack(">I", size) + kind + body + struct.pack(">I", binascii.crc32(kind + body)))
+        pos += size + 12
+    path.write_bytes(data[:8] + b"".join(out))
 
 
 def split_alpha(color):
@@ -119,12 +157,16 @@ def build(colors, dest):
     for f in out.rglob("*"):
         if f.suffix in (".css", ".svg"):
             f.write_text(recolor(f.read_text(), colors["accent"]))
+        elif f.suffix == ".png" and f.parent.name == "assets":
+            recolor_png(f, colors["accent"])
     for target, source in PARTS.items():
         f = out / target
         if not f.exists():
             continue
         # gtk-dark.css do tema claro atende apps que pedem a variante escura.
         c = PALETTE["dark"] if target.endswith("-dark.css") else colors
+        if target.startswith("gtk"):
+            f.write_text(soften(f.read_text(), "dark" if c is PALETTE["dark"] else "light"))
         with f.open("a") as fh:
             fh.write("\n" + render((ROOT / "theme" / source).read_text(), c))
     art = out / "cinnamon/diolinux"

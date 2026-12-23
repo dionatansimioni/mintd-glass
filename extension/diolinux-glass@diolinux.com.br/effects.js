@@ -151,11 +151,18 @@ class DiolinuxRoundedCorners extends TextureEffect {
                 float d = distance(p, c) - radius;
                 float keep = clamp(0.5 - d, 0.0, 1.0);
                 if (keep < 1.0) {
-                    // Continua a sombra da janela para dentro do recorte: usa o
-                    // pixel à mesma distância da borda, logo acima ou abaixo.
-                    float y = p.y < c.y ? bounds.y - 2.0 * unit - d : bounds.w + 2.0 * unit + d;
-                    vec4 shadow = texture2D(cogl_sampler0, vec2(c.x, y) / actor_size);
-                    if (y < 2.0 * unit || y > actor_size.y - 2.0 * unit) shadow = vec4(0.0);
+                    // Continua a sombra da janela para dentro do recorte: usa os
+                    // pixels à mesma distância da borda vertical e da horizontal,
+                    // na proporção do ângulo, já que a sombra é mais forte embaixo.
+                    vec2 n = normalize(p - c);
+                    float out_by = 2.0 * unit + d;
+                    float y = p.y < c.y ? bounds.y - out_by : bounds.w + out_by;
+                    float x = p.x < c.x ? bounds.x - out_by : bounds.z + out_by;
+                    vec4 vertical = texture2D(cogl_sampler0, vec2(c.x, y) / actor_size);
+                    vec4 horizontal = texture2D(cogl_sampler0, vec2(x, c.y) / actor_size);
+                    if (y < 2.0 * unit || y > actor_size.y - 2.0 * unit) vertical = vec4(0.0);
+                    if (x < 2.0 * unit || x > actor_size.x - 2.0 * unit) horizontal = vec4(0.0);
+                    vec4 shadow = mix(horizontal, vertical, n.y * n.y);
                     cogl_color_out = mix(shadow, cogl_color_out, keep);
                 }
             }${UNPREMULTIPLY}`, false);

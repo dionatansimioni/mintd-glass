@@ -10,9 +10,25 @@
 @define-color accent_bg_color {{accent}};
 @define-color accent_fg_color {{on_accent}};
 @define-color accent_color {{highlight}};
+@define-color view_bg_color {{view}};
+@define-color popover_bg_color {{surface}};
+@define-color dialog_bg_color {{surface}};
+@define-color card_bg_color {{card}};
 :root {
+  --view-bg-color: {{view}}; --popover-bg-color: {{surface}}; --dialog-bg-color: {{surface}}; --card-bg-color: {{card}};
   --window-bg-color: {{glass}};
   --headerbar-bg-color: transparent; --headerbar-backdrop-color: transparent;
   --sidebar-bg-color: transparent; --sidebar-backdrop-color: transparent;
   --secondary-sidebar-bg-color: transparent; --secondary-sidebar-backdrop-color: transparent;
   --accent-bg-color: {{accent}}; --accent-fg-color: {{on_accent}}; --accent-color: {{highlight}}; }
+
+/* Mesmo cabeçalho dos apps GTK3: 40px, com o botão fechar a 20px das bordas. */
+headerbar, .top-bar headerbar, headerbar.flat, headerbar > windowhandle, headerbar > windowhandle > box { min-height: 40px; }
+headerbar > windowhandle > box > * { margin-top: 0; margin-bottom: 0; }
+headerbar > windowhandle > box { padding-top: 0; padding-bottom: 0; }
+headerbar windowcontrols.end { margin-right: -3px; }
+headerbar button, headerbar entry { min-height: 22px; padding-top: 3px; padding-bottom: 3px; }
+headerbar windowcontrols button { min-height: 20px; padding-top: 0; padding-bottom: 0; }
+window.csd { box-shadow: {{shadow_window}}; border-radius: 12px; outline: none; }
+window.csd:backdrop { box-shadow: {{shadow_backdrop}}; }
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled { border-radius: 0; box-shadow: none; }

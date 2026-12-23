@@ -111,8 +111,9 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 
 /* ---- Avisos, dicas, OSD e alternador ---- */
 #Tooltip { color: {{fg}}; background-color: {{tooltip}}; border: 1px solid {{glass_edge}}; border-radius: 9px; padding: 6px 11px; }
-#notification { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 16px; padding: 14px; }
-.osd-window, .info-osd, .switcher-list { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 18px; }
+/* Estes não têm blur atrás: precisam ser quase sólidos para serem legíveis. */
+#notification { color: {{fg}}; background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 16px; padding: 14px; box-shadow: 0 4px 14px 0 {{shadow}}; }
+.osd-window, .info-osd, .switcher-list { color: {{fg}}; background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 18px; }
 .switcher-list .item-box { border-radius: 12px; }
 .switcher-list .item-box:selected { color: {{on_accent}}; background-color: {{accent}}; }
-.window-list-preview, .grouped-window-list-thumbnail-menu { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 14px; }
+.window-list-preview, .grouped-window-list-thumbnail-menu { color: {{fg}}; background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 14px; }
