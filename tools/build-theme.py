@@ -78,7 +78,7 @@ def panel_svg(colors):
 
 
 def item_svg(colors, fill, mark):
-    """Realce de um item do painel, recuado 11px em cima e embaixo.
+    """Realce de um item do painel, recuado 4px dentro da barra de 48px.
 
     O indicador usa a cor do texto, que contrasta com o vidro sobre qualquer
     wallpaper, e muda de forma: ponto (aberto) ou traço (em foco).
@@ -86,10 +86,28 @@ def item_svg(colors, fill, mark):
     box = dot = ""
     if fill:
         rgb, a = split_alpha(colors[fill])
-        box = f'<rect x="1" y="11" width="38" height="34" rx="9" fill="{rgb}" fill-opacity="{a}"/>'
+        box = f'<rect x="1" y="12" width="38" height="40" rx="10" fill="{rgb}" fill-opacity="{a}"/>'
     if mark:
-        dot = f'<rect x="{20 - mark / 2}" y="46" width="{mark}" height="3" rx="1.5" fill="{colors["mark"]}"/>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="58">{box}{dot}</svg>\n'
+        dot = f'<rect x="{20 - mark / 2}" y="48" width="{mark}" height="3" rx="1.5" fill="{colors["mark"]}"/>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="64">{box}{dot}</svg>\n'
+
+
+def terminal_palette():
+    """Paleta do Velocitty, o terminal do Mint, com o vidro do tema.
+
+    O fundo é transparente porque o app o pinta em três camadas sobrepostas; o
+    vidro vem uma vez só, da janela (theme/gtk-4.0-user.css).
+    """
+    out = ["[Palette]", "Name=Diolinux"]
+    for mode in ("light", "dark"):
+        c = PALETTE[mode]
+        base = "#%02x%02x%02x00" % tuple(int(v) for v in re.findall(r"\d+", split_alpha(c["glass"])[0]))
+        out += ["", f"[{mode.title()}]", f"Foreground={c['fg']}", f"Background={base}", f"Titlebar={base}"]
+        out += [f"Color{i}={v}" for i, v in enumerate(c["terminal"], 1)]
+        out += [f"{k}={v}" for k, v in {"Admin": "#c01c28", "Remote": c["accent"], "Blue": c["accent"], "Turquoise": "#0a85a3",
+                "Teal": "#216c69", "Green": "#238f22", "Red": "#a31e1e", "Purple": "#722fad", "Pink": "#ad2f6a",
+                "Orange": "#ffa83d", "Yellow": "#efdf00"}.items()]
+    return "\n".join(out) + "\n"
 
 
 def gtk4_css(mode):
@@ -204,3 +222,4 @@ if __name__ == "__main__":
     print(build_icons(dest / "icons"))
     for mode in PALETTE:    # para o gtk.css do usuário; o instalador troca conforme o modo
         (dest / f"gtk4-{mode}.css").write_text(gtk4_css(mode))
+    (dest / "Diolinux.palette").write_text(terminal_palette())

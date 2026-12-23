@@ -43,8 +43,12 @@ retira essa permissão.
 
 ## Limitações conhecidas
 
-- OSD, notificações e Alt+Tab são quase sólidos, sem blur. Popovers (balões
-  dentro das janelas) também.
+- Notificações, Alt+Tab e popovers (balões dentro das janelas) são quase
+  sólidos, sem blur.
+- Programas de administrador (Timeshift, Firewall, Fontes de aplicativos) leem
+  uma cópia do tema em `/usr/local/share`. O `install.sh` a cria, pedindo a sua
+  senha; com `--no-root`, eles ficam sem o tema.
+- No X11, a área reservada para o painel é maior que a barra encostada.
 - Alguns apps GTK4 com barra própria, como o Fontes, deixam o botão fechar
   cerca de 3 px mais baixo.
 - O vidro vale para apps GTK3, GTK4 e libadwaita. Apps Qt, Electron e outros

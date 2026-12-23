@@ -82,6 +82,9 @@ treeview.view header button { background-color: transparent; background-image: n
 separator, .separator { background-color: {{border}}; }
 paned > separator { background-image: none; background-color: {{border}}; }
 .cs-category-view:not(:selected), .cs-category-view .view:not(:selected), .cs-category-view iconview:not(:selected), iconview.cs-category-view:not(:selected) { background-color: transparent; }
+/* Os itens das Configurações abrem com um clique: reagem ao ponteiro. */
+.cs-category-view.cell, .cs-category-view .cell { border-radius: 10px; }
+.cs-category-view.cell:hover:not(:selected), .cs-category-view .cell:hover:not(:selected) { background-color: {{hover}}; }
 
 /* ---- Interruptores ---- */
 /* Em CSS, e não nos PNGs do Mint-Y: desligado e ligado contrastam no vidro. */

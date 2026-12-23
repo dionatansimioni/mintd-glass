@@ -103,7 +103,7 @@ try:
         panel = "imports.ui.main.getPanels().find(p=>p)"
         img = shot("painel")
         k = img.width / STAGE_WIDTH
-        px, py, pw, ph = json.loads(js(f"JSON.stringify([{panel}.x,{panel}.y,{panel}.width,{panel}.height])"))
+        px, py, pw, ph = json.loads(js(f"JSON.stringify([{panel}.x,{panel}.y,{panel}.get_width(),{panel}.get_height()])"))
         at = lambda dx, dy: img.getpixel((round((px + dx) * k), round((py + dy) * k)))
         for name, inside, outside in (("superior esquerda", (9.5, 9.5), (6, 6)), ("inferior esquerda", (9.5, ph - 10.5), (6, ph - 6)),
                                       ("superior direita", (pw - 10.5, 9.5), (pw - 6, 6)), ("inferior direita", (pw - 10.5, ph - 10.5), (pw - 6, ph - 6))):
@@ -112,9 +112,20 @@ try:
 
         docked = f"{panel}.has_style_class_name('diolinux-docked')"
         check("painel flutua sem janela maximizada", js(docked) == "false")
-        js(f"({FIND}).meta_window.maximize(3);1")
+        bar = "imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar'))"
+        geometry = lambda: json.loads(js(f"var b={bar};JSON.stringify([b.x,b.y,b.width,b.height])"))
+        floating, stage_h = geometry(), int(js("global.stage.height"))
+        check("barra flutua a 8px das bordas", floating[0] == 8 and stage_h - floating[1] - floating[3] == 8, floating)
+        js(f"var steps=[];{bar}.connect('notify::allocation',a=>steps.push(a.x));({FIND}).meta_window.maximize(3);1")
         check("painel encosta com janela maximizada", wait(docked))
-        time.sleep(0.4)
+        time.sleep(0.6)
+        flat = geometry()
+        check("barra encostada tem a mesma altura e vai de ponta a ponta",
+              flat == [0, stage_h - floating[3], STAGE_WIDTH, floating[3]], f"{floating} -> {flat}")
+        moves = int(js("new Set(steps.filter(x=>x>0&&x<8)).size"))
+        check("transição da barra é animada", moves >= 3, f"{moves} posições intermediárias")
+        bottom = int(js(f"var f=({FIND}).meta_window.get_frame_rect();f.y+f.height"))
+        check("janela maximizada termina onde a barra começa", bottom == flat[1], f"{bottom} x {flat[1]}")
         shot("encostado")
         check("maximizada fica reta", wait(f"!({FIND}).get_children().find(c=>c.toString().includes('MetaSurfaceActor')).get_effect('{EFFECT}')"))
         js(f"({FIND}).meta_window.unmaximize(3);1")
@@ -172,6 +183,32 @@ try:
         shot("contexto")
         items = int(js("ap._context.menu.numMenuItems"))
         check("menu de contexto completo", items >= 5, f"{items} opções")
+
+        # Pedido no pé do menu, ainda tem de aparecer inteiro e sem mexer no resto.
+        size = js("JSON.stringify([menu.width,menu.height])")
+        inside = js("var gp=global.get_pointer;global.get_pointer=()=>[menu.x+menu.width-4,menu.y+menu.height-4,0];"
+                    "ap._closeContext();var r=ap._rows[ap._rows.length-1];ap._openContext(r.app,r.button);delete global.get_pointer;"
+                    "var c=ap._context.menu.actor,z=c.get_preferred_size();c.x>=0&&c.y>=0&&c.x+z[2]<=ap._main.width&&c.y+z[3]<=ap._main.height")
+        time.sleep(0.3)
+        check("menu de contexto cabe inteiro no menu", inside == "true")
+        check("menu de contexto não muda o tamanho do menu", js("JSON.stringify([menu.width,menu.height])") == size, size)
+        js("ap._closeContext();1")
+
+        check("foto ou ícone do usuário no rodapé", js("var av;var find=a=>{if(a.toString().includes('user-icon')||a.toString().includes('user-avatar'))av=a;a.get_children().forEach(find)};find(menu);!!av&&av.width>=32") == "true")
+
+        # Arrastar a alça do canto de verdade, com um ponteiro virtual.
+        js("var CL=imports.gi.Clutter,vp=CL.get_default_backend().get_default_seat().create_virtual_device(CL.InputDeviceType.POINTER_DEVICE),OX=0,OY=0;"
+           "var mv=(x,y)=>vp.notify_absolute_motion(global.get_current_time()*1000,x+OX,y+OY);"
+           "var press=p=>vp.notify_button(global.get_current_time()*1000,CL.BUTTON_PRIMARY,p?CL.ButtonState.PRESSED:CL.ButtonState.RELEASED);mv(600,400);1")
+        time.sleep(0.2)
+        js("var at=global.get_pointer();OX=600-at[0];OY=400-at[1];var q=[menu.x,menu.y,menu.width,menu.height];mv(q[0]+q[2]-8,q[1]+8);1")
+        for step in ("press(1)", "mv(q[0]+q[2]+30,q[1]-20)", "mv(q[0]+q[2]+52,q[1]-32)", "press(0)"):
+            time.sleep(0.2)
+            js(step + ";1")
+        time.sleep(0.4)
+        grown = json.loads(js("JSON.stringify([menu.width-q[2],menu.height-q[3],ap.popupWidth,ap.popupHeight])"))
+        check("arrastar o canto redimensiona o menu e guarda o tamanho",
+              abs(grown[0] - 60) <= 2 and abs(grown[1] - 40) <= 2 and grown[2] > 680 and grown[3] > 0, grown)
         js("ap._closeContext();1")
         js("menu._delegate.close(false);1"); before = js(count)
         js("for(let i=0;i<30;i++){menu._delegate.open(false);menu._delegate.close(false)};1")
@@ -183,6 +220,7 @@ try:
     left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.name=='diolinux-blur').length")
     check("desativar remove os blurs", left == "0", left)
 
+    check("desativar devolve o painel ao Cinnamon", js("var p=imports.ui.main.getPanels().find(p=>p);!p.has_style_class_name('diolinux-panel')&&p.translation_y==0&&!p.hasOwnProperty('get_transformed_size')") == "true")
     check("desativar remove o blur do Nemo", js(f"({nemo}).get_n_children()") == "1")
 
     log = pathlib.Path(os.environ["NEST_LOG"]).read_text(errors="replace")

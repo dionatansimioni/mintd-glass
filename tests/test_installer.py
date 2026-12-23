@@ -17,7 +17,7 @@ class Installer(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr[-1500:])
             return r.stdout
 
-    DUMP = 'dump(){ for s in org.cinnamon org.cinnamon.theme org.cinnamon.desktop.interface org.cinnamon.desktop.background org.cinnamon.desktop.wm.preferences org.x.apps.portal org.nemo.desktop; do gsettings list-recursively $s; done; }\n'
+    DUMP = 'dump(){ for s in org.cinnamon org.cinnamon.theme org.cinnamon.desktop.interface org.cinnamon.desktop.background org.cinnamon.desktop.wm.preferences org.x.apps.portal org.nemo.desktop $(gsettings list-schemas | grep -x org.x.velocitty); do gsettings list-recursively $s; done; }\n'
 
     def test_uninstall_restores_everything(self):
         """Inclusive após instalar duas vezes, e sem tocar no CSS do usuário."""
@@ -52,6 +52,37 @@ class Installer(unittest.TestCase):
         self.assertIn("panel1:left:0:diolinux-menu@diolinux.com.br", out)
         self.assertIn("panel1:center:0:grouped-window-list@cinnamon.org", out)
         self.assertNotIn(":menu@cinnamon.org", out)
+
+
+    def test_update_backs_up_new_keys_only(self):
+        """Quem vem de uma versão anterior também precisa poder voltar atrás."""
+        out = self.run_steps('''
+            gsettings set org.nemo.desktop font "Original 11"
+            $PY $ROOT/installer.py install dark
+            b="$XDG_DATA_HOME/diolinux-theme/backup.json"
+            $PY - "$b" <<'P'
+import json, sys
+d = json.load(open(sys.argv[1])); d.pop("org.nemo.desktop font"); d["org.cinnamon.theme name"] = "'Guardado'"; json.dump(d, open(sys.argv[1], "w"))
+P
+            gsettings set org.nemo.desktop font "Outra 12"
+            $PY $ROOT/installer.py install light; cat "$b"''')
+        self.assertIn("'Outra 12'", out)
+        self.assertIn("'Guardado'", out)
+
+
+class System(unittest.TestCase):
+    def test_copy_and_remove(self):
+        sys.path.insert(0, str(ROOT))
+        import installer
+        with tempfile.TemporaryDirectory() as tmp:
+            installer.SYSTEM, installer.COLORS_DIR = pathlib.Path(tmp, "share"), pathlib.Path(tmp, "ausente")
+            installer.SYSTEM.mkdir()
+            installer.system_files()
+            for path in ("themes/Diolinux/gtk-3.0/gtk.css", "themes/Diolinux-Dark/gtk-3.0/gtk.css", "icons/Diolinux/index.theme", "fonts/diolinux"):
+                self.assertTrue((installer.SYSTEM / path).exists(), path)
+            installer.system_files(remove=True)
+            self.assertEqual([p for p in installer.SYSTEM.rglob("*iolinux*")], [])
+        installer.COLORS_DIR = pathlib.Path("/usr/share/folder-color-switcher/colors.d")
 
 
 class FolderColors(unittest.TestCase):

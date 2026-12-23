@@ -59,7 +59,7 @@ class BlurSurface {
     }
 }
 
-// Blur atrás de painel e menus: mostra janelas e wallpaper.
+// Blur atrás da barra do painel e dos menus: mostra janelas e wallpaper.
 var BlurBehind = class {
     constructor(target, radius) {
         this.target = target;
@@ -91,26 +91,29 @@ var BlurBehind = class {
         let t = this.target;
         let box = t.get_allocation_box();
         let [w, h] = [Math.round(box.x2 - box.x1), Math.round(box.y2 - box.y1)];
-        this.frame.visible = t.visible && w > 0 && h > 0;
+        // Atrás de um alvo opaco (barra encostada) o blur seria trabalho perdido.
+        this.frame.visible = t.visible && w > 0 && h > 0 && !t.diolinuxOpaque;
         if (!this.frame.visible) return;
         // O Cinnamon reordena o menu na pilha ao abri-lo; acompanhar.
         if (this.frame.get_next_sibling() !== t) this._restack();
 
         let node = t.get_theme_node ? t.peek_theme_node() : null;
-        // O tema pode desenhar o vidro recuado em relação ao ator (painel).
-        let length = (name, fallback) => {
-            let [found, value] = node ? node.lookup_length(name, false) : [false, 0];
-            return found ? value : fallback;
-        };
-        let inset = length('-diolinux-inset', 0);
-        let x = box.x1 + inset, y = box.y1 + inset;
-        w = Math.max(1, w - 2 * inset);
-        h = Math.max(1, h - 2 * inset);
+        let { x1: x, y1: y } = box;
         this.frame.opacity = t.opacity;
         this.frame.set_translation(t.translation_x, t.translation_y, 0);
         this._surface.place(x, y, w, h,
                             x + t.translation_x, y + t.translation_y,
-                            length('-diolinux-radius', node ? node.get_border_radius(0) : 0));
+                            this._cornerRadius(node));
+    }
+
+    // Nas miniaturas da lista de janelas, quem tem a forma é a caixa interna.
+    _cornerRadius(node) {
+        let radius = node ? node.get_border_radius(0) : 0;
+        for (let a = this.target.get_first_child(); !radius && a && a.get_theme_node && a.get_stage(); a = a.get_first_child()) {
+            radius = a.get_theme_node().get_border_radius(0);
+            if (a.get_n_children() !== 1) break;
+        }
+        return radius;
     }
 
     // targetGone: o alvo já foi destruído e seus sinais não existem mais.

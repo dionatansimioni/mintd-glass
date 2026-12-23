@@ -63,6 +63,25 @@ class Theme(unittest.TestCase):
                 from PIL import Image
                 Image.open(png).load()    # a recoloração não pode corromper a imagem
 
+    def test_terminal_palette(self):
+        """O próprio Velocitty precisa aceitar a paleta, com texto legível."""
+        for mode, colors in PALETTE.items():
+            glass = over(rgba(colors["glass"]), [128, 128, 128, 1])
+            self.assertEqual(len(colors["terminal"]), 16)
+            for i, c in enumerate(colors["terminal"]):
+                if i not in (0, 7, 8, 15):    # pretos e brancos servem de fundo
+                    self.assertGreaterEqual(contrast(rgba(c), glass), 3, f"{mode} cor {i + 1}")
+        sys.path.append("/usr/lib/python3/dist-packages")
+        try:
+            from velocitty import palette
+        except (ImportError, ValueError):
+            self.skipTest("velocitty ausente")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
+            for variant in palette._read(f"{tmp}/Diolinux.palette").values():
+                palette.build_css(variant)
+                self.assertEqual(len(palette.terminal_colors(variant)), 16)
+
     def test_placeholders_and_accent(self):
         for t in self.themes:
             for f in t.rglob("*.css"):

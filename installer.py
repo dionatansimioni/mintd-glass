@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Instala, alterna e remove o tema Diolinux. Só usa a pasta do usuário,
-exceto por folder-colors, que é opcional.
+exceto por system, que é opcional.
 
     installer.py install [light|dark]   instala (ou atualiza) e ativa
     installer.py mode light|dark        alterna claro/escuro
-    installer.py folder-colors          (root) mantém o menu de cores de pastas
+    installer.py system [remove]        (root) tema para os apps que pedem senha
+                                        e menu de cores de pastas do Nemo
     installer.py uninstall              remove tudo e restaura as preferências
 
 Antes da primeira instalação, as preferências alteradas são salvas em
 ~/.local/share/diolinux-theme/backup.json.
 """
-import json, os, pathlib, shutil, subprocess, sys
+import json, os, pathlib, shutil, subprocess, sys, tempfile
 
 from gi.repository import Gio, GLib
 
@@ -25,6 +26,7 @@ THEMES = {"light": "Diolinux", "dark": "Diolinux-Dark"}
 # origem no projeto -> destino; temas e ícones são gerados à parte.
 COPIES = {f"extension/{UUID}": DATA / "cinnamon/extensions" / UUID, f"applet/{MENU}": DATA / "cinnamon/applets" / MENU,
           "fonts": DATA / "fonts/diolinux", "wallpapers": DATA / "backgrounds/diolinux"}
+TERMINAL = DATA / "velocitty/palettes/Diolinux.palette"
 HOME = pathlib.Path.home()
 # ~/.themes, e não ~/.local/share/themes: é o único local que o GTK dentro de um
 # Flatpak também procura.
@@ -33,6 +35,8 @@ GTK3_CSS, GTK4_CSS = CONFIG / "gtk-3.0/gtk.css", CONFIG / "gtk-4.0/gtk.css"
 # Permissão de leitura para os Flatpaks, inclusive os instalados no futuro.
 FLATPAK_OVERRIDE = DATA / "flatpak/overrides/global"
 FLATPAK_PATHS = ["~/.themes:ro", "xdg-config/gtk-3.0:ro", "xdg-config/gtk-4.0:ro"]
+# Programas abertos como administrador não enxergam a pasta do usuário.
+SYSTEM = pathlib.Path("/usr/local/share")
 COLORS_DIR = pathlib.Path("/usr/share/folder-color-switcher/colors.d")
 MARK = ("/* >>> diolinux-theme */\n", "/* <<< diolinux-theme */\n")
 
@@ -41,9 +45,12 @@ CINNAMON, IFACE = "org.cinnamon", "org.cinnamon.desktop.interface"
 KEYS = [(CINNAMON, k) for k in ("enabled-extensions", "enabled-applets", "panels-height", "panel-zone-icon-sizes")] + [
     ("org.cinnamon.theme", "name"), (IFACE, "gtk-theme"), (IFACE, "icon-theme"), (IFACE, "font-name"),
     ("org.cinnamon.desktop.wm.preferences", "titlebar-font"), ("org.nemo.desktop", "font"),
-    ("org.cinnamon.desktop.background", "picture-uri"), ("org.x.apps.portal", "color-scheme")]
+    ("org.cinnamon.desktop.background", "picture-uri"), ("org.x.apps.portal", "color-scheme"),
+    ("org.x.velocitty", "palette"), ("org.x.velocitty", "color-scheme")]
 WINDOW_LIST = "grouped-window-list@cinnamon.org"
-PANEL_HEIGHT = 58
+# Barra de 48px mais 8px de cada lado. Múltiplos de 4 dão pixels inteiros em 125%,
+# 150% e 175%, o que mantém os realces centralizados.
+PANEL_HEIGHT = 64
 ICON_SIZE = 32
 
 
@@ -60,11 +67,13 @@ def put(schema, key, value):
 
 
 def save_backup():
-    if BACKUP.exists():
-        return    # reinstalar não pode trocar o original pelo nosso
+    # Reinstalar não pode trocar o original pelo nosso; só acrescenta as chaves
+    # que uma versão anterior do tema ainda não alterava.
+    data = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     # None = chave no valor padrão; na volta, será redefinida em vez de fixada.
-    data = {}
     for schema, key in KEYS:
+        if f"{schema} {key}" in data:
+            continue
         s = setting(schema, key)
         if s:
             value = s.get_user_value(key)
@@ -130,6 +139,8 @@ def set_mode(mode):
     put("org.cinnamon.theme", "name", theme)
     put(IFACE, "gtk-theme", theme)
     put("org.x.apps.portal", "color-scheme", f"prefer-{mode}")
+    put("org.x.velocitty", "palette", "Diolinux")
+    put("org.x.velocitty", "color-scheme", mode)
     put("org.cinnamon.desktop.background", "picture-uri",
         (DATA / f"backgrounds/diolinux/diolinux-{mode}.jpg").as_uri())
 
@@ -182,6 +193,8 @@ def install(mode):
         shutil.move(DATA / "themes" / name, target)
     for mode_name in THEMES:
         shutil.move(DATA / f"gtk4-{mode_name}.css", STATE / f"gtk4-{mode_name}.css")
+    TERMINAL.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(DATA / TERMINAL.name, TERMINAL)
     for src, dest in COPIES.items():
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(ROOT / src, dest)
@@ -210,7 +223,30 @@ def uninstall():
     Gio.Settings.sync()
     for path in INSTALLED + [STATE]:
         shutil.rmtree(path, ignore_errors=True)
+    TERMINAL.unlink(missing_ok=True)
     subprocess.run(["fc-cache", "-f"], check=False)
+
+
+def system_files(remove=False):
+    """Copia temas, ícones e fonte para todo o sistema (exige root).
+
+    Gera tudo de novo em vez de copiar da pasta do usuário: nada do que o root
+    vai ler depende de arquivos que outro programa possa ter alterado.
+    """
+    themes = [SYSTEM / "themes" / name for name in THEMES.values()]
+    icons, fonts = SYSTEM / "icons/Diolinux", SYSTEM / "fonts/diolinux"
+    for path in [*themes, icons, fonts]:
+        shutil.rmtree(path, ignore_errors=True)
+    if not remove:
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
+            for path in themes:
+                shutil.copytree(pathlib.Path(tmp, "themes", path.name), path, symlinks=True)
+            shutil.copytree(pathlib.Path(tmp, "icons/Diolinux"), icons, symlinks=True)
+        shutil.copytree(ROOT / "fonts", fonts)
+    subprocess.run(["fc-cache", "-f", SYSTEM / "fonts"], check=False)
+    if COLORS_DIR.is_dir():
+        folder_colors(remove)
 
 
 def color_list():
@@ -257,8 +293,10 @@ def main(argv):
         install(mode or "dark")
     elif action == "mode" and mode in THEMES:
         set_mode(mode)
-    elif action == "folder-colors" and mode in ("", "remove"):
-        folder_colors(mode == "remove")
+    elif action == "system" and mode in ("", "remove"):
+        os.umask(0o022)
+        system_files(mode == "remove")
+        return
     elif action == "uninstall" and not mode:
         uninstall()
     else:

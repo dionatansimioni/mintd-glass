@@ -6,18 +6,16 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 /* ---- Painel flutuante ---- */
 #panel { font-weight: 600; color: {{fg}}; }
 /* A barra é um SVG de 9 fatias com 8px transparentes em volta: o Cinnamon não
-   desconta a margem CSS da posição, e assim a área reservada fica correta.
-   -diolinux-inset diz à extensão onde o vidro começa. */
+   desconta a margem CSS da posição, e assim a área reservada fica correta. */
 .panel-top, .panel-bottom, .panel-left, .panel-right {
   color: {{fg}}; background-color: transparent; border: none; box-shadow: none; padding: 0 8px;
   border-image: url("diolinux/panel.svg") 26 26 26 26;
-  -diolinux-inset: 8px; -diolinux-radius: 16px; }
-/* Janela maximizada (classe posta pela extensão): barra opaca até as bordas. */
-.panel-top.diolinux-docked, .panel-bottom.diolinux-docked, .panel-left.diolinux-docked, .panel-right.diolinux-docked {
-  background-color: {{surface}}; border-image: none; -diolinux-inset: 0px; -diolinux-radius: 0px; }
+  -diolinux-bar: {{glass}}; -diolinux-bar-docked: {{surface}}; -diolinux-bar-edge: {{glass_edge}}; }
+/* Com a extensão, quem desenha a barra é ela, para poder animá-la. */
+.panel-top.diolinux-panel, .panel-bottom.diolinux-panel, .panel-left.diolinux-panel, .panel-right.diolinux-panel { border-image: none; }
 .panelLeft:ltr, .panelRight:ltr { padding-left: 6px; padding-right: 6px; }
 
-.applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: 13px 1px; transition-duration: 150; }
+.applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: 12px 1px; transition-duration: 150; }
 .applet-box:hover { color: {{fg}}; background-color: {{hover}}; }
 .applet-box:checked, .applet-box:active { color: {{fg}}; background-color: {{pressed}}; }
 .applet-cornerbar-box { padding: 0 6px; }
@@ -53,7 +51,6 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 .popup-menu-item:active { color: {{on_accent}}; background-color: {{accent}}; }
 .popup-menu-item:insensitive, .popup-inactive-menu-item:insensitive { color: {{fg_dim}}; }
 .popup-sub-menu { background-color: {{hover}}; border-radius: 10px; }
-.diolinux-menu .popup-sub-menu { margin: 2px 0 6px 0; padding: 4px; }
 .popup-separator-menu-item { -gradient-start: {{border}}; -gradient-end: {{border}}; }
 
 /* ---- Menu principal ---- */
@@ -102,6 +99,11 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 .diolinux-menu-app:active { background-color: {{pressed}}; }
 .diolinux-menu-description { font-size: 0.85em; color: {{fg_dim}}; }
 .diolinux-menu-footer { spacing: 8px; border-top: 1px solid {{border}}; padding: 12px 6px 0 6px; }
+/* Cartão sobre o próprio menu: sólido, pois o blur só alcança as janelas. */
+.diolinux-menu-context { background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 14px; padding: 6px;
+  box-shadow: 0 4px 18px 0 {{shadow}}; }
+.diolinux-menu-grip { color: {{fg_dim}}; margin: 7px; }
+.diolinux-menu .user-avatar { border-radius: 99px; }
 .diolinux-menu-user { font-weight: 700; }
 .diolinux-menu-hint { color: {{fg_dim}}; padding: 9px 6px 0 0; }
 .diolinux-menu-action { border-radius: 99px; padding: 9px; background-color: {{hover}}; color: {{fg}}; transition-duration: 120; }
@@ -116,4 +118,8 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 .osd-window, .info-osd, .switcher-list { color: {{fg}}; background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 18px; }
 .switcher-list .item-box { border-radius: 12px; }
 .switcher-list .item-box:selected { color: {{on_accent}}; background-color: {{accent}}; }
+.grouped-window-list-thumbnail-menu .item-box, .grouped-window-list-thumbnail-menu .item-box:outlined,
+.grouped-window-list-thumbnail-menu .item-box:selected { border-radius: 12px; border-color: transparent; }
+.grouped-window-list-thumbnail-menu .item-box:outlined { background-color: {{hover}}; }
+.grouped-window-list-thumbnail-menu .item-box:selected { background-color: {{pressed}}; }
 .window-list-preview, .grouped-window-list-thumbnail-menu { color: {{fg}}; background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 14px; }

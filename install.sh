@@ -19,9 +19,9 @@ while [ $# -gt 0 ]; do
     --mode) exec python3 installer.py mode "${2:?informe light ou dark}" ;;
     --uninstall)
       python3 installer.py uninstall
-      if [ -e "$colors/Diolinux.json" ]; then
-        echo "Removendo o registro de cores de pastas (pede a sua senha)…"
-        sudo python3 "$PWD/installer.py" folder-colors remove || echo "Aviso: $colors/Diolinux.json não foi removido."
+      if [ -e /usr/local/share/themes/Diolinux ] || [ -e "$colors/Diolinux.json" ]; then
+        echo "Removendo a cópia do sistema (pede a sua senha)…"
+        sudo python3 "$PWD/installer.py" system remove || echo "Aviso: restaram arquivos do tema em /usr/local/share."
       fi
       echo "Tema removido."; exit ;;
     *) sed -n '2,6p' "$0"; exit 2 ;;
@@ -30,8 +30,8 @@ while [ $# -gt 0 ]; do
 done
 
 python3 installer.py install "$mode"
-if [ $root = yes ] && [ -d "$colors" ] && [ ! -e "$colors/Diolinux.json" ]; then
-  echo "Opcional: manter o menu de cores de pastas do Nemo (pede a sua senha)…"
-  sudo python3 "$PWD/installer.py" folder-colors || echo "Aviso: sem isso, o Nemo não mostra as cores de pastas neste tema."
+if [ $root = yes ]; then
+  echo "Opcional: aplicar o tema também aos programas de administrador e às cores de pastas do Nemo (pede a sua senha)…"
+  sudo python3 "$PWD/installer.py" system || echo "Aviso: sem isso, programas como Timeshift e Firewall ficam sem o tema."
 fi
 echo "Pronto. Feche e abra o Nemo; se algo não atualizar, encerre a sessão e entre de novo."

@@ -8,6 +8,7 @@ const { BlurBehind } = Me.imports.blur;
 const { WindowDecorator } = Me.imports.windows;
 const { PanelDocker } = Me.imports.panels;
 const { MenuSpacer } = Me.imports.menus;
+const { ThumbnailRounder } = Me.imports.thumbnails;
 
 let instance = null;
 
@@ -17,6 +18,7 @@ class DiolinuxGlass {
         this._windows = null;
         this._docker = new PanelDocker();
         this._spacer = new MenuSpacer();
+        this._thumbnails = new ThumbnailRounder();
         this.settings = new Settings.ExtensionSettings(this, uuid);
         let all = () => { this._applyBlur(); this._applyWindows(); };
         this.settings.bind('blur-enabled', 'blurEnabled', all);
@@ -41,10 +43,9 @@ class DiolinuxGlass {
 
     _maybeBlur(actor) {
         if (this._blurs.has(actor)) return;
-        let isPanel = Main.getPanels().some(p => p && p.actor === actor);
         let hasClass = c => actor.has_style_class_name && actor.has_style_class_name(c);
-        let isPopup = ['menu', 'info-osd', 'osd-window'].some(hasClass) || actor.name === 'Tooltip';
-        if (!isPanel && !isPopup) return;
+        let isPopup = ['menu', 'info-osd', 'osd-window', 'diolinux-panel-bar'].some(hasClass) || actor.name === 'Tooltip';
+        if (!isPopup) return;
         this._blurs.set(actor, new BlurBehind(actor, this.blurRadius));
         actor.connect('destroy', () => {
             let blur = this._blurs.get(actor);
@@ -79,6 +80,7 @@ class DiolinuxGlass {
     destroy() {
         this._docker.destroy();
         this._spacer.destroy();
+        this._thumbnails.destroy();
         this._clearBlur();
         if (this._windows) this._windows.destroy();
         this.settings.finalize();

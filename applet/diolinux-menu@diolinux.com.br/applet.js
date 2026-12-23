@@ -1,6 +1,7 @@
 // Diolinux Menu: busca no topo, favoritos em grade, categorias e aplicativos.
 // Os textos usam _() com frases que o Cinnamon já traduz.
 
+const AccountsService = imports.gi.AccountsService;
 const Applet = imports.ui.applet;
 const AppFavorites = imports.ui.appFavorites;
 const CMenu = imports.gi.CMenu;
@@ -15,11 +16,15 @@ const Main = imports.ui.main;
 const Mainloop = imports.mainloop;
 const PopupMenu = imports.ui.popupMenu;
 const Settings = imports.ui.settings;
+const UserWidget = imports.ui.userWidget;
 const St = imports.gi.St;
 const Util = imports.misc.util;
 
-const WIDTH = 680;
-const LIST_HEIGHT = 300;
+const LIST_HEIGHT = 300;      // da lista, enquanto o usuário não escolhe um tamanho
+const MIN_LIST_HEIGHT = 140;
+const MIN_WIDTH = 520;
+const PADDING = 18;           // o mesmo de .diolinux-menu-main no tema
+const CORNER = 26;            // área da alça de redimensionar
 const FAVORITE_ICON = 48;
 const APP_ICON = 32;
 
@@ -79,6 +84,28 @@ function makeButton(styleClass, icon, text, { vertical = false, onClick, onSecon
     return button;
 }
 
+// O redimensionador do Cinnamon só reage a 10px das bordas; aqui a alça do canto
+// também conta, e a borda por onde o menu está preso ao painel ou à lateral não.
+class Resizer extends Applet.PopupResizeHandler {
+    // corner: função que devolve { right, bottom }, o canto em que está a alça
+    constructor(corner, ...args) {
+        super(...args);
+        this._corner = corner;
+    }
+
+    _inCorner(x, y) {
+        let { right, bottom } = this._corner(), size = CORNER * global.ui_scale;
+        let { x: ax, y: ay } = this.actor, [w, h] = this.actor.get_size();
+        let dx = right ? ax + w - x : x - ax, dy = bottom ? ay + h - y : y - ay;
+        return dx >= 0 && dy >= 0 && dx <= size && dy <= size;
+    }
+
+    _in_top_resize_zone(x, y) { return !this._corner().bottom && (super._in_top_resize_zone(x, y) || this._inCorner(x, y)); }
+    _in_bottom_resize_zone(x, y) { return this._corner().bottom && (super._in_bottom_resize_zone(x, y) || this._inCorner(x, y)); }
+    _in_left_resize_zone(x, y) { return !this._corner().right && (super._in_left_resize_zone(x, y) || this._inCorner(x, y)); }
+    _in_right_resize_zone(x, y) { return this._corner().right && (super._in_right_resize_zone(x, y) || this._inCorner(x, y)); }
+}
+
 class DiolinuxMenu extends Applet.IconApplet {
     constructor(metadata, orientation, panelHeight, instanceId) {
         super(orientation, panelHeight, instanceId);
@@ -90,6 +117,8 @@ class DiolinuxMenu extends Applet.IconApplet {
         this.settings = new Settings.AppletSettings(this, metadata.uuid, instanceId);
         this.settings.bind('overlay-key', 'overlayKey', () => this._bindKey());
         this.settings.bind('columns', 'columns', () => this._loadFavorites());
+        this.settings.bind('popup-width', 'popupWidth');
+        this.settings.bind('popup-height', 'popupHeight');    // 0 = altura natural
 
         this._session = new GnomeSession.SessionManager();
         this._context = null;
@@ -120,9 +149,22 @@ class DiolinuxMenu extends Applet.IconApplet {
         this.menuManager.addMenu(this.menu);
         this.menu.connect('open-state-changed', (menu, open) => this._onToggled(open));
 
-        let main = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-main' });
-        main.set_width(WIDTH * global.ui_scale);
-        this.menu.addActor(main);
+        // Camadas: o conteúdo, a alça e, por cima, o menu de contexto.
+        let stack = new St.Widget({ layout_manager: new Clutter.BinLayout() });
+        this.menu.addActor(stack);
+        let main = this._main = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-main' });
+        stack.add_child(main);
+        this._grip = new St.DrawingArea({ style_class: 'diolinux-menu-grip', reactive: false, x_expand: true, y_expand: true,
+                                          width: 14 * global.ui_scale, height: 14 * global.ui_scale });
+        this._grip.connect('repaint', () => this._drawGrip());
+        stack.add_child(this._grip);
+        this._layer = new St.Widget({ layout_manager: new Clutter.FixedLayout(), reactive: true, visible: false,
+                                      x_expand: true, y_expand: true });
+        this._layer.connect('button-press-event', () => { this._closeContext(); return Clutter.EVENT_STOP; });
+        stack.add_child(this._layer);
+        this._orientation = orientation;
+        this._resizer = new Resizer(() => this._gripCorner(), this.menu.actor, () => this._orientation,
+                                    (w, h) => this._onResized(w, h), () => main.width, () => main.height);
 
         this._entry = new St.Entry({ name: 'menu-search-entry', hint_text: _("Search"), track_hover: true, can_focus: true });
         this._entry.set_primary_icon(new St.Icon({ icon_name: 'xsi-search', icon_type: St.IconType.SYMBOLIC, style_class: 'diolinux-menu-search-icon' }));
@@ -135,8 +177,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         main.add(this._favoritesTitle);
         main.add(this._favoritesBox, { x_fill: true });
 
-        let body = new St.BoxLayout({ style_class: 'diolinux-menu-body' });
-        body.set_height(LIST_HEIGHT * global.ui_scale);
+        let body = this._body = new St.BoxLayout({ style_class: 'diolinux-menu-body' });
         main.add(body, { expand: true });
         let scroller = child => {
             let view = new St.ScrollView({ x_fill: true, y_fill: true, style_class: 'vfade' });
@@ -154,6 +195,13 @@ class DiolinuxMenu extends Applet.IconApplet {
 
         let footer = new St.BoxLayout({ style_class: 'diolinux-menu-footer' });
         main.add(footer, { x_fill: true });
+        let user = AccountsService.UserManager.get_default().get_user(GLib.get_user_name());
+        let avatar = new UserWidget.Avatar(user, { iconSize: 32 });
+        let refresh = () => { if (user.is_loaded) avatar.update(); };
+        let ids = ['notify::is-loaded', 'changed'].map(sig => user.connect(sig, refresh));
+        avatar.connect('destroy', () => ids.forEach(id => user.disconnect(id)));
+        refresh();
+        footer.add(avatar, { y_fill: false, y_align: St.Align.MIDDLE });
         footer.add(new St.Label({ text: GLib.get_real_name() === 'Unknown' ? GLib.get_user_name() : GLib.get_real_name(), style_class: 'diolinux-menu-user' }),
                    { expand: true, y_fill: false, y_align: St.Align.MIDDLE });
         for (let [icon, name, action, extra] of [
@@ -170,7 +218,62 @@ class DiolinuxMenu extends Applet.IconApplet {
             footer.add(button, { y_fill: false, y_align: St.Align.MIDDLE });
         }
         this._hint = new St.Label({ text: '', style_class: 'diolinux-menu-hint' });
-        footer.insert_child_at_index(this._hint, 1);
+        footer.insert_child_at_index(this._hint, 2);
+    }
+
+    // A alça fica no canto oposto ao que prende o menu.
+    _gripCorner() {
+        let monitor = Main.layoutManager.findMonitorForActor(this.actor), menu = this.menu.actor;
+        return { right: menu.x + menu.width / 2 <= monitor.x + monitor.width / 2,
+                 bottom: this._orientation === St.Side.TOP };
+    }
+
+    _drawGrip() {
+        let cr = this._grip.get_context(), [w, h] = this._grip.get_surface_size();
+        let { right, bottom } = this._gripCorner();
+        if (!right) { cr.translate(w, 0); cr.scale(-1, 1); }
+        if (bottom) { cr.translate(0, h); cr.scale(1, -1); }
+        let color = this._grip.get_theme_node().get_foreground_color();
+        cr.setSourceRGBA(color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255);
+        cr.setLineWidth(1.6 * global.ui_scale);
+        cr.setLineCap(1);
+        // Dois arcos que acompanham a curva do canto.
+        for (let r of [0.45, 0.85]) {
+            cr.newSubPath();
+            cr.arc(w * 0.08, h * 0.92, w * r, -Math.PI / 2 + 0.25, -0.25);
+            cr.stroke();
+        }
+        cr.$dispose();
+    }
+
+    // Tamanho escolhido pelo usuário ou o natural, limitado ao que cabe na tela.
+    // Fixar a altura impede o menu de mudar de tamanho durante a busca.
+    _applySize(width = this.popupWidth, height = this.popupHeight) {
+        let scale = global.ui_scale, monitor = Main.layoutManager.findMonitorForActor(this.actor);
+        let area = global.workspace_manager.get_active_workspace().get_work_area_for_monitor(monitor.index);
+        width = Math.max(MIN_WIDTH, Math.min(width, area.width / scale - 32));
+        this._main.set_width(width * scale);
+        let cell = Math.floor((width - 2 * PADDING) / this.columns) * scale;
+        this._favoritesBox.get_children().forEach(row => row.get_children().forEach(b => b.set_width(cell)));
+
+        this._body.set_height(LIST_HEIGHT * scale);
+        this._main.set_height(-1);
+        let natural = this._main.get_preferred_height(width * scale)[1] / scale;
+        this._body.set_height(-1);
+        height = Math.max(natural - LIST_HEIGHT + MIN_LIST_HEIGHT, Math.min(height || natural, area.height / scale - 32));
+        this._main.set_height(height * scale);
+
+        let { right, bottom } = this._gripCorner();
+        this._grip.x_align = right ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
+        this._grip.y_align = bottom ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
+        this._grip.queue_repaint();
+        return [width, height];
+    }
+
+    _onResized(width, height) {
+        this._closeContext();
+        let size = this._applySize(width / global.ui_scale, height / global.ui_scale);
+        if (!this._resizer.resizingInProgress) [this.popupWidth, this.popupHeight] = size.map(Math.round);
     }
 
     _launch(app) {
@@ -178,13 +281,17 @@ class DiolinuxMenu extends Applet.IconApplet {
         app.open_new_window(-1);
     }
 
-    // Mesmas opções do menu original, abertas logo abaixo do item clicado.
+    // Mesmas opções do menu original, em um cartão sobre o menu. Não muda o
+    // tamanho de nada: o conteúdo não salta e o blur atrás dele não é refeito.
     _openContext(app, source) {
         let again = this._context && this._context.source === source;
         this._closeContext();
         if (again) return;
 
-        let menu = new PopupMenu.PopupSubMenu(source);
+        let menu = new PopupMenu.PopupMenuSection();
+        menu.actor.set_style_class_name('diolinux-menu-context');
+        menu.actor.reactive = true;
+        menu.actor.connect('button-press-event', () => Clutter.EVENT_STOP);
         let add = (icon, label, action, keepOpen = false) => {
             let item = new PopupMenu.PopupIconMenuItem(label, icon, St.IconType.SYMBOLIC, { focusOnHover: false });
             item.connect('activate', () => {
@@ -215,18 +322,26 @@ class DiolinuxMenu extends Applet.IconApplet {
                 add('xsi-edit-delete', _("Uninstall"), () => Util.spawn(['/usr/bin/cinnamon-remove-application', path]));
         }
 
-        // Nos favoritos, o menu entra abaixo da linha; na lista, abaixo do app.
-        let anchor = source.get_parent() === this._appsBox ? source : source.get_parent();
-        anchor.get_parent().insert_child_above(menu.actor, anchor);
         this._context = { menu, source };
-        menu.open(false);
+        this._layer.add_child(menu.actor);
+        this._layer.show();
+        this._placeContext(menu.actor);
+    }
+
+    // Junto ao ponteiro, e sempre inteiro dentro do menu.
+    _placeContext(actor) {
+        let [ok, px, py] = this._layer.transform_stage_point(...global.get_pointer().slice(0, 2));
+        let [, , width, height] = actor.get_preferred_size();
+        let [w, h] = this._main.get_size(), gap = 8 * global.ui_scale;
+        let clamp = (v, size, total) => Math.round(Math.max(gap, Math.min(v, total - size - gap)));
+        actor.set_position(clamp(ok ? px : 0, width, w), clamp(ok ? py : 0, height, h));
     }
 
     _closeContext() {
         if (!this._context) return;
         let { menu } = this._context;
         this._context = null;
-        menu.close(false);
+        this._layer.hide();
         // O item ainda está tratando o clique; destruir só depois.
         Mainloop.idle_add(() => { menu.destroy(); return false; });
     }
@@ -264,7 +379,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         this._closeContext();
         this._favoritesBox.destroy_all_children();
         let apps = AppFavorites.getAppFavorites().getFavorites();
-        let row = null, cell = Math.floor((WIDTH - 36) / this.columns) * global.ui_scale;
+        let row = null;
         apps.forEach((app, i) => {
             if (i % this.columns === 0) {
                 row = new St.BoxLayout();
@@ -272,11 +387,11 @@ class DiolinuxMenu extends Applet.IconApplet {
             }
             let button = makeButton('diolinux-menu-favorite', app.create_icon_texture(FAVORITE_ICON), app.get_name(), {
                 vertical: true, onClick: () => this._launch(app), onSecondary: source => this._openContext(app, source) });
-            button.set_width(cell);
             row.add(button);
         });
         this._hasFavorites = apps.length > 0;
         this._updateVisibility();
+        if (this.menu.isOpen) this._applySize();
     }
 
     _loadApps() {
@@ -360,6 +475,10 @@ class DiolinuxMenu extends Applet.IconApplet {
             if (this._selected) this._launch(this._selected.app);
             return Clutter.EVENT_STOP;
         }
+        if (key === Clutter.KEY_Escape && this._context) {
+            this._closeContext();
+            return Clutter.EVENT_STOP;
+        }
         if (key === Clutter.KEY_Escape && this._query) {
             this._entry.set_text('');
             return Clutter.EVENT_STOP;
@@ -377,6 +496,7 @@ class DiolinuxMenu extends Applet.IconApplet {
     _onToggled(open) {
         this.actor.change_style_pseudo_class('active', open);
         if (open) {
+            this._applySize();
             global.stage.set_key_focus(this._entry);
         } else {
             this._category = null;

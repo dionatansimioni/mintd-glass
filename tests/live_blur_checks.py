@@ -40,6 +40,9 @@ WIN = lambda c: f'global.get_window_actors().find(a=>a.meta_window.get_wm_class(
 RED, NEMO = WIN("live_window.py"), WIN("nemo")
 flag = pathlib.Path(os.environ["NEST_DIR"]) / "azul"
 width = int(js("global.stage.width"))
+# Ponteiro no canto: sobre a janela, acenderia a linha que é medida.
+js("var CL=imports.gi.Clutter,vp=CL.get_default_backend().get_default_seat().create_virtual_device(CL.InputDeviceType.POINTER_DEVICE);"
+   "vp.notify_absolute_motion(global.get_current_time()*1000,-5000,-5000);1")
 red = subprocess.Popen([sys.executable, ROOT / "tests/live_window.py", flag], stderr=subprocess.DEVNULL)
 time.sleep(1.5)
 nemo = subprocess.Popen(["nemo", "--no-desktop", "/usr/share"], stderr=subprocess.DEVNULL)
@@ -74,6 +77,16 @@ try:
     time.sleep(0.6)
     again = glass("reempilhada")
     check("vidro segue a nova ordem das janelas", redness(again[0]) > redness(base[0]) + 30, again[0])
+    # Maximizada, a borda da janela de trás não pode aparecer nítida no vidro.
+    js(f"({NEMO}).meta_window.maximize(3);({RED}).meta_window.move_resize_frame(false,0,330,400,240);1")
+    time.sleep(1)
+    img = shot("maximizada")
+    k = img.width / width
+    column = [img.getpixel((round(4 * k), y)) for y in range(round(200 * k), round(640 * k))]
+    jump = max(max(abs(a - b) for a, b in zip(p, q)) for p, q in zip(column, column[1:]))
+    check("blur completo em janela maximizada", jump <= 8 and max(map(redness, column)) > 20, f"maior salto {jump}")
+    js(f"({NEMO}).meta_window.unmaximize(3);({NEMO}).meta_window.move_resize_frame(false,60,60,700,560);1")
+    time.sleep(1)
     red.terminate()
     time.sleep(1)
     closed = glass("fechada")

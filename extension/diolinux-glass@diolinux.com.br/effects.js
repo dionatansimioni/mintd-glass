@@ -49,10 +49,13 @@ class DiolinuxBlurPass extends TextureEffect {
         this.add_glsl_snippet(Cinnamon.SnippetHook.FRAGMENT,
             'uniform vec2 blur_step;\nuniform float blur_sigma;\nuniform vec4 blur_valid;\n', `
             vec2 uv = cogl_tex_coord_in[0].xy;
-            vec4 sum = texture2D(cogl_sampler0, uv);
-            float total = 1.0;
+            vec4 sum = vec4(0.0);
+            float total = 0.0;
             for (int i = 1; i <= 16; i++) {
-                float x = float(i);
+                // Em telas com escala o passo é de 2 pixels da textura. Ler entre
+                // dois deles faz a placa misturá-los; ler no centro ignoraria um
+                // a cada dois, e textos ao fundo virariam listras.
+                float x = float(i) - 0.75;
                 if (x > 2.6 * blur_sigma) break;    // daqui em diante o peso é desprezível
                 float w = exp(-0.5 * x * x / (blur_sigma * blur_sigma));
                 sum += w * texture2D(cogl_sampler0, clamp(uv + blur_step * x, blur_valid.xy, blur_valid.zw));
@@ -101,7 +104,9 @@ class DiolinuxGlassPass extends TextureEffect {
             vec2 uv = cogl_tex_coord_in[0].xy;
             vec2 p = uv * glass_map.xy - glass_map.zw;
             vec2 q = abs(p - glass_size * 0.5) - glass_size * 0.5 + glass_radius;
-            float d = length(max(q, 0.0)) - glass_radius;
+            // O min() dá a distância por dentro; sem ele, com raio 0 o interior
+            // inteiro contaria como borda e o vidro sairia meio transparente.
+            float d = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - glass_radius;
             cogl_color_out = vec4(texture2D(cogl_sampler0, uv).rgb, clamp(0.5 - d * glass_unit, 0.0, 1.0));`, true);
     }
 
@@ -132,8 +137,8 @@ class DiolinuxRoundedCorners extends TextureEffect {
         this._unit = this.get_uniform_location('unit');    // 1px lógico, em pixels da textura
     }
 
-    // Nas cópias que o blur desenha o recorte não se nota, e custaria uma
-    // textura em tamanho cheio para cada cópia.
+    // Nas cópias não: no blur o recorte não se nota e custaria uma textura em
+    // tamanho cheio; nas miniaturas tiraria nitidez (ver thumbnails.js).
     vfunc_paint(...args) {
         if (this.actor.is_in_clone_paint()) this.actor.continue_paint(args[args.length - 2]);
         else super.vfunc_paint(...args);

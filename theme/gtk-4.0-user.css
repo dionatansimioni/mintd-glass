@@ -32,3 +32,9 @@ headerbar windowcontrols button { min-height: 20px; padding-top: 0; padding-bott
 window.csd { box-shadow: {{shadow_window}}; border-radius: 12px; outline: none; }
 window.csd:backdrop { box-shadow: {{shadow_backdrop}}; }
 window.csd.maximized, window.csd.fullscreen, window.csd.tiled { border-radius: 0; box-shadow: none; }
+
+/* Terminal (Velocitty): um só vidro na janela toda. É uma imagem porque a cor de
+   fundo pertence à paleta; as paletas opacas do app a cobrem por inteiro. */
+window.terminal { background-image: linear-gradient({{glass}}, {{glass}}); }
+window.terminal vte-terminal { background-color: transparent; }    /* o app pinta a cor da paleta */
+window.terminal .size-indicator { background-color: {{surface}}; }
