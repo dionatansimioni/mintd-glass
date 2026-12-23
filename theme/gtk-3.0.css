@@ -32,8 +32,14 @@ button, entry, spinbutton, combobox button { border-radius: 9px; transition: bac
 .linked:not(.vertical) > button:not(:first-child):not(:last-child) { border-radius: 0; }
 .linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: 9px 0 0 9px; }
 .linked:not(.vertical) > button:last-child:not(:first-child) { border-radius: 0 9px 9px 0; }
-menu, .menu, .context-menu { border-radius: 12px; padding: 6px; }
+/* A janela que contém o menu é retangular: sem fundo, sobra só a curva. O
+   conteúdo de cada popup (menu, lista) tem o próprio fundo opaco. */
+window.popup, window.background.popup { background-color: transparent; }
+/* O Mint-Y usa ".csd menu"; o mesmo peso aqui, para vencer. */
+menu, .menu, .context-menu, .csd menu, .csd .menu, .csd .context-menu {
+  border-radius: 12px; padding: 6px; border: none; background-color: {{surface}}; color: {{fg}}; }
 menu menuitem, .menu menuitem { border-radius: 8px; padding: 6px 10px; }
+menu separator, .menu separator, .csd menu separator, .csd .menu separator { background-color: {{border}}; margin: 4px 8px; }
 popover.background { border-radius: 14px; }
 menubar { padding: 0 6px; }
 menubar > menuitem { border-radius: 8px; padding: 5px 9px; }

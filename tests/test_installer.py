@@ -54,5 +54,18 @@ class Installer(unittest.TestCase):
         self.assertNotIn(":menu@cinnamon.org", out)
 
 
+class FolderColors(unittest.TestCase):
+    def test_swatches_follow_the_menu_order(self):
+        sys.path.insert(0, str(ROOT))
+        import installer
+        icons = installer.color_list()
+        if not icons:
+            self.skipTest("folder-color-switcher ausente")
+        css = installer.swatch_css()
+        for n, icon in enumerate(icons, 2):
+            self.assertIn(f":nth-child({n}) {{ background-image: linear-gradient(to bottom, {icon['color']},", css)
+        self.assertEqual([i["theme"] for i in icons].count("Diolinux"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

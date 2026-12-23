@@ -186,7 +186,7 @@ def install(mode):
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(ROOT / src, dest)
     subprocess.run(["fc-cache", "-f", DATA / "fonts"], check=False)
-    set_user_css(GTK3_CSS, (ROOT / "theme/user-gtk-3.0.css").read_text())
+    set_user_css(GTK3_CSS, (ROOT / "theme/user-gtk-3.0.css").read_text() + swatch_css())
     set_flatpak_access(True)
     shutil.copy2(__file__, STATE / "installer.py")    # permite alternar e remover depois
 
@@ -213,6 +213,31 @@ def uninstall():
     subprocess.run(["fc-cache", "-f"], check=False)
 
 
+def color_list():
+    """Cores de pastas do Mint-Y, com a primeira apontando para o nosso tema."""
+    path = COLORS_DIR / "Mint-Y.json"
+    if not path.exists():
+        return []
+    icons = next(s for s in json.loads(path.read_text())["styles"] if s["name"] == "Mint-Y")["icon-themes"]
+    return [dict(i, theme="Diolinux") if i["theme"] == "Mint-Y-Blue" else i for i in icons]
+
+
+def swatch_css():
+    """Amostras redondas no menu de cores do Nemo.
+
+    A extensão desenha cada amostra como uma imagem quadrada, que o CSS não
+    recorta. Escondemos a imagem e pintamos o botão, na mesma ordem da lista
+    (o primeiro botão é o de restaurar). A ordem é a mesma do Mint-Y original.
+    """
+    rules = []
+    for n, icon in enumerate(color_list(), 2):
+        button = f".folder-color-switcher-button:nth-child({n})"
+        end = icon.get("color2", icon["color"])
+        rules.append(f"{button} {{ background-image: linear-gradient(to bottom, {icon['color']}, {end}); }}\n"
+                     f"{button} image {{ opacity: 0; }}\n")
+    return "".join(rules)
+
+
 def folder_colors(remove=False):
     """Registra o tema de ícones no folder-color-switcher (exige root).
 
@@ -222,12 +247,8 @@ def folder_colors(remove=False):
     target = COLORS_DIR / "Diolinux.json"
     if remove:
         target.unlink(missing_ok=True)
-    elif COLORS_DIR.is_dir():
-        styles = json.loads((COLORS_DIR / "Mint-Y.json").read_text())["styles"]
-        icons = next(s for s in styles if s["name"] == "Mint-Y")["icon-themes"]
-        entry = {"name": "Blue", "color": "#5294e2", "theme": "Diolinux"}
-        target.write_text(json.dumps({"styles": [{"name": "Diolinux", "icon-themes":
-            [entry] + [i for i in icons if i["theme"] != "Mint-Y-Blue"]}]}, indent=2))
+    elif color_list():
+        target.write_text(json.dumps({"styles": [{"name": "Diolinux", "icon-themes": color_list()}]}, indent=2))
 
 
 def main(argv):

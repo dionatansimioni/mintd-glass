@@ -6,7 +6,8 @@ python3 tests/test_theme.py >"$out/tema" 2>&1 & a=$!
 python3 tests/test_installer.py >"$out/instalador" 2>&1 & b=$!
 # As duas escalas em sequência: quatro sessões gráficas juntas pesam demais.
 { rc=0; tests/test-extension.sh || rc=1; echo "=== escala 125%"; NEST_SIZE=1600x1000 NEST_SCALE=1.25 tests/test-extension.sh || rc=1
-  echo "=== reinstalar em uso"; NEST_SETUP=$PWD/tests/nested-setup.sh timeout 60 tools/nested.sh tests/reinstall_checks.sh || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
+  echo "=== reinstalar em uso"; NEST_SETUP=$PWD/tests/nested-setup.sh timeout 60 tools/nested.sh tests/reinstall_checks.sh || rc=1
+  echo "=== menu GTK"; NEST_SIZE=1600x1000 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 40 tools/nested.sh python3 tests/menu_checks.py || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
 gitleaks detect --no-git --source . --no-banner >"$out/gitleaks" 2>&1 & d=$!
 status=0
 for job in "tema $a" "instalador $b" "extensao $c" "gitleaks $d"; do
