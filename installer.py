@@ -11,7 +11,7 @@ exceto por system, que é opcional.
 Antes da primeira instalação, as preferências alteradas são salvas em
 ~/.local/share/diolinux-theme/backup.json.
 """
-import json, os, pathlib, shutil, subprocess, sys, tempfile
+import json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, time
 
 from gi.repository import Gio, GLib
 
@@ -92,6 +92,32 @@ def restore_backup():
             s.set_value(key, GLib.Variant.parse(None, value, None, None)) if value else s.reset(key)
 
 
+def locale_files():
+    """Traduções dos xlets: origem .po -> destino .mo."""
+    for folder, uuid in ((f"extension/{UUID}", UUID), (f"applet/{MENU}", MENU)):
+        for po in sorted((ROOT / folder / "po").glob("*.po")):
+            yield po, DATA / "locale" / po.stem / "LC_MESSAGES" / f"{uuid}.mo"
+
+
+def compile_po(text):
+    """Equivale a um msgfmt simples, que nem toda instalação do Mint tem."""
+    entries = {}
+    for block in re.split(r"\n\s*\n", text.strip()):
+        found = re.search(r"^msgid (.*?)^msgstr (.*)", block, re.S | re.M)
+        if found:
+            key, value = ("".join(json.loads(q) for q in re.findall(r'"(?:[^"\\]|\\.)*"', part)) for part in found.groups())
+            entries[key.encode()] = value.encode()
+    keys = sorted(entries)
+    ids, strs = b"\0".join(keys) + b"\0", b"\0".join(entries[k] for k in keys) + b"\0"
+    table, start = {0: b"", 1: b""}, 28 + 16 * len(keys)
+    for which, items, base in ((0, keys, start), (1, [entries[k] for k in keys], start + len(ids))):
+        for item in items:
+            table[which] += struct.pack("<II", len(item), base)
+            base += len(item) + 1
+    head = struct.pack("<7I", 0x950412DE, 0, len(keys), 28, 28 + 8 * len(keys), 0, 0)
+    return head + table[0] + table[1] + ids + strs
+
+
 def set_user_css(path, css):
     """Mantém nosso bloco em um gtk.css do usuário sem tocar no resto dele."""
     text = path.read_text() if path.exists() else ""
@@ -131,6 +157,22 @@ def set_flatpak_access(enable):
         keys.save_to_file(str(FLATPAK_OVERRIDE))
     else:
         FLATPAK_OVERRIDE.unlink(missing_ok=True)
+
+
+def reload_gtk(theme):
+    """Faz os apps GTK3 abertos relerem o tema: eles só reagem à troca do nome.
+
+    Sem isso, a área de trabalho e o portal de arquivos, que ficam abertos a
+    sessão inteira, manteriam a versão antiga até o próximo login.
+    """
+    for schema in (IFACE, "org.gnome.desktop.interface"):
+        s = setting(schema, "gtk-theme")
+        if s and s.get_string("gtk-theme") == theme:
+            s.set_string("gtk-theme", "Mint-Y")
+            Gio.Settings.sync()
+            time.sleep(0.4)    # trocas imediatas seriam vistas como uma só
+            s.set_string("gtk-theme", theme)
+            Gio.Settings.sync()
 
 
 def set_mode(mode):
@@ -198,6 +240,9 @@ def install(mode):
     for src, dest in COPIES.items():
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(ROOT / src, dest)
+    for po, mo in locale_files():
+        mo.parent.mkdir(parents=True, exist_ok=True)
+        mo.write_bytes(compile_po(po.read_text()))
     subprocess.run(["fc-cache", "-f", DATA / "fonts"], check=False)
     set_user_css(GTK3_CSS, (ROOT / "theme/user-gtk-3.0.css").read_text() + swatch_css())
     set_flatpak_access(True)
@@ -207,6 +252,7 @@ def install(mode):
     put(IFACE, "font-name", "Inter Variable 10")
     put("org.cinnamon.desktop.wm.preferences", "titlebar-font", "Inter Variable Semi-Bold 10")
     put("org.nemo.desktop", "font", "Inter Variable 10")
+    reload_gtk(THEMES[mode])
     set_mode(mode)
     set_layout()
     s = Gio.Settings.new(CINNAMON)
@@ -224,6 +270,9 @@ def uninstall():
     for path in INSTALLED + [STATE]:
         shutil.rmtree(path, ignore_errors=True)
     TERMINAL.unlink(missing_ok=True)
+    for uuid in (UUID, MENU):
+        for mo in DATA.glob(f"locale/*/LC_MESSAGES/{uuid}.mo"):
+            mo.unlink()
     subprocess.run(["fc-cache", "-f"], check=False)
 
 

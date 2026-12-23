@@ -70,6 +70,20 @@ P
         self.assertIn("'Guardado'", out)
 
 
+class Translations(unittest.TestCase):
+    def test_every_setting_is_translated(self):
+        import gettext, io, json
+        sys.path.insert(0, str(ROOT))
+        import installer
+        for po, mo in installer.locale_files():
+            tr = gettext.GNUTranslations(io.BytesIO(installer.compile_po(po.read_text())))
+            schema = json.loads((po.parent.parent / "settings-schema.json").read_text())
+            texts = [v["description"] for v in schema.values() if "description" in v] + [o for v in schema.values() for o in v.get("options", {})]
+            self.assertTrue(texts)
+            for text in texts:
+                self.assertNotEqual(tr.gettext(text), text, f"{mo.name}: {text}")
+
+
 class System(unittest.TestCase):
     def test_copy_and_remove(self):
         sys.path.insert(0, str(ROOT))

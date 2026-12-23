@@ -26,6 +26,12 @@ anteriores ficam em `~/.local/share/diolinux-theme/backup.json`.
 **Se algo der errado:** `Ctrl+Alt+F3`, entre com seu usuário e execute
 `python3 ~/.local/share/diolinux-theme/installer.py uninstall`.
 
+## Opções do menu
+
+Clique com o botão direito no ícone do menu → **Configurar**: ícone do menu,
+aplicativos em lista ou grade, ícones simbólicos nas categorias, favoritos por
+linha, menu no centro da tela e atalho de teclado.
+
 ## O que há aqui
 
 | Pasta | Conteúdo |

@@ -12,7 +12,9 @@ python3 tests/test_installer.py >"$out/instalador" 2>&1 & b=$!
   timeout 60 tools/nested.sh tests/reinstall_checks.sh || rc=1; wait $live || rc=1
   echo "=== alinhamento e menu GTK"
   NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 70 tools/nested.sh python3 tests/alignment_checks.py & align=$!
-  NEST_SIZE=1600x1000 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 40 tools/nested.sh python3 tests/menu_checks.py || rc=1; wait $align || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
+  NEST_SIZE=1600x1000 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 40 tools/nested.sh python3 tests/menu_checks.py || rc=1; wait $align || rc=1
+  echo "=== diálogos e opções do menu"
+  NEST_SIZE=1920x1080 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 60 tools/nested.sh python3 tests/dialog_checks.py || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
 gitleaks detect --no-git --source . --no-banner >"$out/gitleaks" 2>&1 & d=$!
 status=0
 for job in "tema $a" "instalador $b" "extensao $c" "gitleaks $d"; do

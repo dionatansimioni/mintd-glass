@@ -87,16 +87,24 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 .diolinux-menu-favorite:hover, .diolinux-menu-favorite:focus { background-color: {{hover}}; }
 .diolinux-menu-favorite:active { background-color: {{pressed}}; }
 .diolinux-menu-body { spacing: 12px; border-top: 1px solid {{border}}; padding-top: 10px; }
-.diolinux-menu-categories { spacing: 1px; width: 180px; }
-.diolinux-menu-category { border-radius: 9px; padding: 7px 10px; color: {{fg}}; transition-duration: 100; }
+.diolinux-menu-categories { spacing: 1px; width: 196px; }
+.diolinux-menu-category { border-radius: 10px; padding: 7px 10px 7px 4px; color: {{fg}}; transition-duration: 100; }
 .diolinux-menu-category-box { spacing: 9px; }
 .diolinux-menu-category:hover, .diolinux-menu-category:focus { background-color: {{hover}}; }
-.diolinux-menu-category:checked { background-color: {{accent}}; color: {{on_accent}}; }
+/* Categoria ativa: o mesmo realce dos outros itens, com uma marca de cor. */
+.diolinux-menu-category:checked { background-color: {{pressed}}; font-weight: 700; }
+.diolinux-menu-category-mark { width: 3px; height: 16px; border-radius: 2px; background-color: transparent; }
+.diolinux-menu-category:checked .diolinux-menu-category-mark { background-color: {{highlight}}; }
 .diolinux-menu-apps { spacing: 1px; padding-right: 8px; }
 .diolinux-menu-app { border-radius: 10px; padding: 6px 10px; color: {{fg}}; }
 .diolinux-menu-app-box { spacing: 11px; }
 .diolinux-menu-app:hover, .diolinux-menu-app:focus, .diolinux-menu-app:selected { background-color: {{hover}}; }
 .diolinux-menu-app:active { background-color: {{pressed}}; }
+.diolinux-menu-tile { border-radius: 14px; padding: 9px 4px; color: {{fg}}; }
+.diolinux-menu-tile-box { spacing: 6px; }
+.diolinux-menu-tile-label { font-size: 0.88em; text-align: center; max-width: 86px; }
+.diolinux-menu-tile:hover, .diolinux-menu-tile:focus, .diolinux-menu-tile:selected { background-color: {{hover}}; }
+.diolinux-menu-tile:active { background-color: {{pressed}}; }
 .diolinux-menu-description { font-size: 0.85em; color: {{fg_dim}}; }
 .diolinux-menu-footer { spacing: 8px; border-top: 1px solid {{border}}; padding: 12px 6px 0 6px; }
 /* Cartão sobre o próprio menu: sólido, pois o blur só alcança as janelas. */

@@ -9,6 +9,7 @@ const { WindowDecorator } = Me.imports.windows;
 const { PanelDocker } = Me.imports.panels;
 const { MenuSpacer } = Me.imports.menus;
 const { ThumbnailRounder } = Me.imports.thumbnails;
+const { WindowOpener } = Me.imports.opening;
 
 let instance = null;
 
@@ -19,6 +20,7 @@ class DiolinuxGlass {
         this._docker = new PanelDocker();
         this._spacer = new MenuSpacer();
         this._thumbnails = new ThumbnailRounder();
+        this._opener = new WindowOpener();
         this.settings = new Settings.ExtensionSettings(this, uuid);
         let all = () => { this._applyBlur(); this._applyWindows(); };
         this.settings.bind('blur-enabled', 'blurEnabled', all);
@@ -81,6 +83,7 @@ class DiolinuxGlass {
         this._docker.destroy();
         this._spacer.destroy();
         this._thumbnails.destroy();
+        this._opener.destroy();
         this._clearBlur();
         if (this._windows) this._windows.destroy();
         this.settings.finalize();

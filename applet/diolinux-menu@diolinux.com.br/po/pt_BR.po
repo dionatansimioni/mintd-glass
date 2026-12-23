@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Diolinux Menu"
+msgstr "Menu Diolinux"
+
+msgid "Application menu with search first and a large favorites grid."
+msgstr "Menu de aplicativos com a busca em primeiro lugar e uma grade grande de favoritos."
+
+msgid "Appearance"
+msgstr "Aparência"
+
+msgid "Behavior"
+msgstr "Comportamento"
+
+msgid "Menu icon"
+msgstr "Ícone do menu"
+
+msgid "Show applications as"
+msgstr "Mostrar os aplicativos em"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "Grid"
+msgstr "Grade"
+
+msgid "Use symbolic icons for the categories"
+msgstr "Usar ícones simbólicos nas categorias"
+
+msgid "Favorites per row"
+msgstr "Favoritos por linha"
+
+msgid "Open the menu in the center of the screen"
+msgstr "Abrir o menu no centro da tela"
+
+msgid "Keyboard shortcut to open and close the menu"
+msgstr "Atalho de teclado para abrir e fechar o menu"

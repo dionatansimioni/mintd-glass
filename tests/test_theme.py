@@ -82,6 +82,24 @@ class Theme(unittest.TestCase):
                 palette.build_css(variant)
                 self.assertEqual(len(palette.terminal_colors(variant)), 16)
 
+    def test_small_folders_and_switches(self):
+        from PIL import Image, ImageChops
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
+            places = pathlib.Path(tmp, "icons/Diolinux/Mint-Y-Blue/places")
+            for name in ("folder", "folder-documents", "user-home"):
+                big, two = (Image.open(places / d / f"{name}.png").convert("RGBA") for d in ("32", "16@2x"))
+                self.assertIsNone(ImageChops.difference(big, two).getbbox(), name)
+                self.assertEqual(Image.open(places / "16" / f"{name}.png").size, (16, 16))
+            for theme in ("Diolinux", "Diolinux-Dark"):
+                css = pathlib.Path(tmp, "themes", theme, "gtk-3.0/gtk.css")
+                files = set(re.findall(r'url\("(assets/diolinux-[^"]+)"\)', css.read_text()))
+                self.assertEqual(len(files), 10)
+                for f in files:
+                    self.assertTrue((css.parent / f).exists(), f)
+        for colors in PALETTE.values():    # o Nemo pinta de branco o que não for opaco
+            self.assertRegex(colors["trough"], r"^#[0-9a-f]{6}$")
+
     def test_placeholders_and_accent(self):
         for t in self.themes:
             for f in t.rglob("*.css"):

@@ -38,3 +38,26 @@ window.csd.maximized, window.csd.fullscreen, window.csd.tiled { border-radius: 0
 window.terminal { background-image: linear-gradient({{glass}}, {{glass}}); }
 window.terminal vte-terminal { background-color: transparent; }    /* o app pinta a cor da paleta */
 window.terminal .size-indicator { background-color: {{surface}}; }
+/* Com sudo ou ssh a barra do terminal muda de cor: o botão fechar acompanha. */
+window.admin headerbar windowcontrols > button.close > image,
+window.remote headerbar windowcontrols > button.close > image,
+window.custom-blue headerbar windowcontrols > button.close > image,
+window.custom-turquoise headerbar windowcontrols > button.close > image,
+window.custom-teal headerbar windowcontrols > button.close > image,
+window.custom-green headerbar windowcontrols > button.close > image,
+window.custom-red headerbar windowcontrols > button.close > image,
+window.custom-purple headerbar windowcontrols > button.close > image,
+window.custom-pink headerbar windowcontrols > button.close > image,
+window.custom-orange headerbar windowcontrols > button.close > image,
+window.custom-yellow headerbar windowcontrols > button.close > image { background-color: color-mix(in srgb, currentColor 24%, transparent); color: inherit; }
+window.admin headerbar windowcontrols > button.close:hover > image,
+window.remote headerbar windowcontrols > button.close:hover > image,
+window.custom-blue headerbar windowcontrols > button.close:hover > image,
+window.custom-turquoise headerbar windowcontrols > button.close:hover > image,
+window.custom-teal headerbar windowcontrols > button.close:hover > image,
+window.custom-green headerbar windowcontrols > button.close:hover > image,
+window.custom-red headerbar windowcontrols > button.close:hover > image,
+window.custom-purple headerbar windowcontrols > button.close:hover > image,
+window.custom-pink headerbar windowcontrols > button.close:hover > image,
+window.custom-orange headerbar windowcontrols > button.close:hover > image,
+window.custom-yellow headerbar windowcontrols > button.close:hover > image { background-color: color-mix(in srgb, currentColor 40%, transparent); }

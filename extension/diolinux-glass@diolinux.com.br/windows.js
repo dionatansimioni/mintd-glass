@@ -86,7 +86,7 @@ var WindowDecorator = class {
         surfacesOf(actor).forEach((surface, i) => {
             let effect = surface.get_effect(NAME);
             // Das superfícies extras, só interessam as que ocupam uma quina.
-            if (square || (i > 0 && !this._coversCorner(surface, bounds))) {
+            if (square || this._overflows(surface) || (i > 0 && !this._coversCorner(surface, bounds))) {
                 if (effect) surface.remove_effect(effect);
                 return;
             }
@@ -98,6 +98,12 @@ var WindowDecorator = class {
             effect.update(surface.width, surface.height,
                           [bounds[0] - x, bounds[1] - y, bounds[2] - x, bounds[3] - y], this._opts.cornerRadius);
         });
+    }
+
+    // Um efeito do Clutter desenha no máximo o tamanho da tela e cortaria o resto.
+    // Só passa disso quem traz a própria sombra, e esses já vêm arredondados.
+    _overflows(surface) {
+        return surface.width > global.stage.width - 4 || surface.height > global.stage.height - 4;
     }
 
     // Conteúdo do app que chega até uma quina da janela sem sair dela. Popovers

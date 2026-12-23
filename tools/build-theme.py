@@ -8,6 +8,8 @@ Uso: tools/build-theme.py [DESTINO]   (padrão: dist; cria themes/ e icons/)
 """
 import binascii, configparser, json, pathlib, re, shutil, struct, sys
 
+from PIL import Image
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SYSTEM = pathlib.Path("/usr/share/themes")
 MINT_ACCENT = "#0c75de"
@@ -92,6 +94,34 @@ def item_svg(colors, fill, mark):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="64">{box}{dot}</svg>\n'
 
 
+SWITCHES = {"off": ("pressed", None), "on": ("accent", None), "on_selected": (None, "#ffffff"),
+            "knob": (None, "#ffffff"), "knob_selected": ("accent", None)}
+
+
+def switch_svg(colors, name, scale):
+    """Trilho (44x22) ou botão (22x22) de um interruptor, com o dobro do tamanho em escala 2."""
+    key, fill = SWITCHES[name]
+    fill, alpha = (fill or colors[key]), "1"
+    if fill.startswith("rgba"):
+        fill, alpha = split_alpha(fill)
+    knob = name.startswith("knob")
+    w = 22 if knob else 44
+    shape = (f'<circle cx="11" cy="11.6" r="8.2" fill="#000" fill-opacity="0.25"/><circle cx="11" cy="11" r="8" fill="{fill}"/>' if knob
+             else f'<rect width="44" height="22" rx="11" fill="{fill}" fill-opacity="{alpha}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * scale}" height="{22 * scale}" viewBox="0 0 {w} 22">{shape}</svg>\n')
+
+
+def add_switches(folder, mode):
+    """Grava os desenhos em assets/ e devolve o CSS que aponta para eles."""
+    css = {}
+    for name in SWITCHES:
+        files = [f"assets/diolinux-{mode}-{name}{suffix}.svg" for suffix in ("", "@2")]
+        for scale, file in enumerate(files, 1):
+            (folder / file).write_text(switch_svg(PALETTE[mode], name, scale))
+        css[f"switch_{name}"] = "-gtk-scaled({})".format(", ".join(f'url("{f}")' for f in files))
+    return css
+
+
 def terminal_palette():
     """Paleta do Velocitty, o terminal do Mint, com o vidro do tema.
 
@@ -121,6 +151,23 @@ SYSTEM_APPS = re.compile(r"^(cs-|csd-|mint|cinnamon|nemo|xed|xviewer|xreader|xpl
     r"applications-|software-|synaptic|gdebi|gufw|blueman|bluetooth|baobab|file-roller|onboard|timeshift|driver-manager|"
     r"input-|ibus|gucharmap|simple-scan|redshift|seahorse|user-info|help-|alarm|calendar|office-calendar|text-editor|"
     r"accessories|multimedia-|printer|scanner|drive-|disk|usb|time-admin|network-|start-here|im-config|language)", re.I)
+
+
+# O Mint-Y muda o desenho das pastas em 16px. Usar o de 32px mantém a aparência
+# em qualquer zoom do Nemo. Valor: lado da imagem em pixels.
+SMALL_FOLDERS = {"Mint-Y-Blue/places/16": 16, "Mint-Y-Blue/places/16@2x": 32}
+
+
+def small_folders(original, source, target, size):
+    target.mkdir()
+    for icon in original.iterdir():
+        better = source / icon.name
+        if not better.exists():
+            (target / icon.name).symlink_to(icon)
+        elif size == 32:
+            (target / icon.name).symlink_to(better)
+        else:
+            Image.open(better).convert("RGBA").resize((size, size), Image.LANCZOS).save(target / icon.name)
 
 
 def build_icons(dest):
@@ -156,7 +203,10 @@ def build_icons(dest):
                 continue
             link = f"{name}/{d}"
             (out / link).parent.mkdir(parents=True, exist_ok=True)
-            (out / link).symlink_to(src / d)
+            if link in SMALL_FOLDERS:
+                small_folders(src / d, src / "places/32", out / link, SMALL_FOLDERS[link])
+            else:
+                (out / link).symlink_to(src / d)
             dirs.append(link)
             sections.append(f"[{link}]\n" + "".join(f"{k}={v}\n" for k, v in index[d].items()))
     (out / "index.theme").write_text(
@@ -184,7 +234,10 @@ def build(colors, dest):
         # gtk-dark.css do tema claro atende apps que pedem a variante escura.
         c = PALETTE["dark"] if target.endswith("-dark.css") else colors
         if target.startswith("gtk"):
-            f.write_text(soften(f.read_text(), "dark" if c is PALETTE["dark"] else "light"))
+            mode = "dark" if c is PALETTE["dark"] else "light"
+            f.write_text(soften(f.read_text(), mode))
+            if target.startswith("gtk-3"):
+                c = dict(c, **add_switches(f.parent, mode))
         with f.open("a") as fh:
             fh.write("\n" + render((ROOT / "theme" / source).read_text(), c))
     art = out / "cinnamon/diolinux"

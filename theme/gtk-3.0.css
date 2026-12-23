@@ -60,7 +60,7 @@ menu, .menu, .context-menu, .csd menu, .csd .menu, .csd .context-menu {
   border-radius: 12px; padding: 6px; border: none; background-color: {{menu_glass}}; color: {{fg}}; }
 menu menuitem, .menu menuitem { border-radius: 8px; padding: 6px 10px; }
 menu separator, .menu separator, .csd menu separator, .csd .menu separator { background-color: {{border}}; margin: 4px 8px; }
-popover.background { border-radius: 14px; background-color: {{surface}}; border-color: {{border}}; }
+popover.background, popover.background:not(.popup):not(.solid-csd):not(.nemo-desktop-window) { border-radius: 14px; background-color: {{surface}}; border-color: {{border}}; }
 menubar { padding: 0 6px; }
 menubar > menuitem { border-radius: 8px; padding: 5px 9px; }
 menubar > menuitem:hover { background-color: {{hover}}; color: {{fg}}; box-shadow: none; }
@@ -87,16 +87,20 @@ paned > separator { background-image: none; background-color: {{border}}; }
 .cs-category-view.cell:hover:not(:selected), .cs-category-view .cell:hover:not(:selected) { background-color: {{hover}}; }
 
 /* ---- Interruptores ---- */
-/* Em CSS, e não nos PNGs do Mint-Y: desligado e ligado contrastam no vidro. */
+/* Desenhos de tamanho fixo e centralizados: alguns apps esticam o widget na
+   altura da linha, e formas em CSS se deformariam junto. */
 switch, headerbar switch, .primary-toolbar switch, .primary-toolbar toolbar switch, row:selected switch, infobar switch, menuitem:hover switch {
-  background-image: none; background-color: {{pressed}}; border-radius: 999px; min-width: 42px; min-height: 22px; }
-switch slider { min-width: 16px; min-height: 16px; margin: 3px; border-radius: 999px; background-color: #ffffff; background-image: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
-switch:checked, headerbar switch:checked, .primary-toolbar switch:checked, .primary-toolbar toolbar switch:checked, infobar switch:checked { background-image: none; background-color: {{accent}}; }
-row:selected switch:checked, menuitem:hover switch:checked { background-image: none; background-color: #ffffff; }
-row:selected switch:checked slider, menuitem:hover switch:checked slider { background-color: {{accent}}; }
+  background-color: transparent; background-image: {{switch_off}}; background-size: 44px 22px; background-position: center; background-repeat: no-repeat;
+  border-radius: 999px; min-width: 44px; min-height: 22px; }
+switch slider { min-width: 22px; min-height: 22px; margin: 0; border: none; box-shadow: none; background-color: transparent;
+  background-image: {{switch_knob}}; background-size: 22px 22px; background-position: center; background-repeat: no-repeat; }
+switch:checked, headerbar switch:checked, .primary-toolbar switch:checked, .primary-toolbar toolbar switch:checked, infobar switch:checked { background-color: transparent; background-image: {{switch_on}}; }
+row:selected switch:checked, menuitem:hover switch:checked { background-color: transparent; background-image: {{switch_on_selected}}; }
+row:selected switch:checked slider, menuitem:hover switch:checked slider { background-color: transparent; background-image: {{switch_knob_selected}}; }
+switch image, switch:disabled image { color: transparent; -gtk-icon-shadow: none; }
 switch:disabled, switch:checked:disabled, headerbar switch:disabled, headerbar switch:checked:disabled,
 .primary-toolbar switch:disabled, .primary-toolbar switch:checked:disabled,
-row:selected switch:disabled, row:selected switch:checked:disabled { background-image: none; opacity: 0.5; }
+row:selected switch:disabled, row:selected switch:checked:disabled { opacity: 0.5; }
 
 scale slider, .background scale slider { background-color: #ffffff; background-image: none; border-color: {{border}}; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
 
@@ -122,7 +126,8 @@ button.suggested-action:not(:disabled):active { background-color: shade({{accent
 .nemo-window .primary-toolbar button.flat:active, .nemo-window .primary-toolbar button.flat:checked { background-color: {{pressed}}; color: {{fg}}; }
 .nemo-window .primary-toolbar button.flat:disabled { color: alpha({{fg}}, 0.38); }
 .nemo-window .sidebar, .nemo-window .places-treeview { color: {{fg}}; }
-.nemo-window .places-treeview { -GtkTreeView-vertical-separator: 11; -NemoPlacesTreeView-disk-full-bg-color: {{pressed}}; -NemoPlacesTreeView-disk-full-fg-color: {{highlight}}; }
+.nemo-window .places-treeview { -GtkTreeView-vertical-separator: 11; -NemoPlacesTreeView-disk-full-bg-color: {{trough}};    /* só aceita cor opaca */ -NemoPlacesTreeView-disk-full-fg-color: {{highlight}};
+  -NemoPlacesTreeView-disk-full-bar-width: 4; -NemoPlacesTreeView-disk-full-bar-radius: 2; -NemoPlacesTreeView-disk-full-bottom-padding: -5; }
 .nemo-window .places-treeview.view.cell:hover:not(:selected) { background-color: {{hover}}; }
 .nemo-window .places-treeview.view:selected { background-color: {{accent}}; color: {{on_accent}}; }
 .nemo-window .nemo-window-pane .view:selected, .nemo-window .nemo-window-pane iconview:selected { background-color: {{accent}}; color: {{on_accent}}; }
@@ -153,3 +158,11 @@ button.suggested-action:not(:disabled):active { background-color: shade({{accent
 .nemo-window .nemo-window-pane infobar.info buttonbox button:disabled, .nemo-window .nemo-window-pane infobar.info buttonbox button:disabled label { color: alpha({{fg}}, 0.5); }
 .nemo-window .nemo-window-pane infobar.info buttonbox button:first-child:not(:only-child):not(:disabled) { color: {{danger}}; background-color: {{danger_bg}}; }
 .nemo-window .nemo-window-pane infobar.info buttonbox button:first-child:not(:only-child):not(:disabled):hover { color: #ffffff; background-color: #c01c28; }
+
+/* ---- Seletor de arquivos ---- */
+/* Como no Nemo: lateral, caminho e rodapé são vidro; só a lista é opaca. */
+filechooser placessidebar.sidebar, filechooser placessidebar.sidebar list, filechooser #pathbarbox, filechooser #pathbarbox.view:not(:selected),
+filechooser actionbar, filechooser actionbar > revealer > box, filechooser .search-bar { background-color: transparent; background-image: none; border-color: {{border}}; }
+filechooser placessidebar.sidebar list row.sidebar-row { border-radius: 10px; margin: 1px 6px; }
+filechooser placessidebar.sidebar list row.sidebar-row:hover:not(:selected) { background-color: {{hover}}; }
+filechooser paned > separator { background-image: none; background-color: transparent; }

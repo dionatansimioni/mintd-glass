@@ -1,0 +1,28 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Blur"
+msgstr "Desfoque"
+
+msgid "Blur behind the panel and menus"
+msgstr "Desfocar atrás do painel, dos menus e das janelas"
+
+msgid "Blur strength"
+msgstr "Intensidade do desfoque"
+
+msgid "Apps without blur (window classes, comma separated)"
+msgstr "Aplicativos sem desfoque (classes de janela, separadas por vírgula)"
+
+msgid "Windows"
+msgstr "Janelas"
+
+msgid "Round the corners of all windows"
+msgstr "Arredondar os cantos de todas as janelas"
+
+msgid "Corner radius"
+msgstr "Raio dos cantos"
+
+msgid "Blur behind the panel and menus, and rounded corners on every window."
+msgstr "Desfoque atrás do painel, dos menus e das janelas, e cantos arredondados."
