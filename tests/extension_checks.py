@@ -76,9 +76,9 @@ try:
             diff = max(abs(a - b) for a, b in zip(at(*inside), at(*outside)))
             check(f"quina {name} do painel limpa", diff <= 24, f"{at(*inside)} x {at(*outside)}")
 
-        docked = f"{panel}.has_style_class_name('diolinux-docked')"
-        check("painel flutua sem janela maximizada", js(docked) == "false")
         bar = "imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar'))"
+        docked = f"{bar}.x==0"
+        check("painel flutua sem janela maximizada", js(docked) == "false")
         geometry = lambda: json.loads(js(f"var b={bar};JSON.stringify([b.x,b.y,b.width,b.height])"))
         floating, stage_h = geometry(), STAGE_HEIGHT
         check("barra flutua a 8px das bordas", floating[0] == 8 and stage_h - floating[1] - floating[3] == 8, floating)
@@ -95,7 +95,7 @@ try:
         shot("encostado")
         check("maximizada fica reta", wait(f"!{surface(FIND)}.get_effect('{ROUNDED}')"))
         js(f"({FIND}).meta_window.unmaximize(3);1")
-        check("painel volta a flutuar", wait(f"!{docked}"))
+        check("painel volta a flutuar", wait(f"!({docked})"))
         check("restaurada volta a arredondar", wait(f"!!{surface(FIND)}.get_effect('{ROUNDED}')"))
 
     files = launch("nemo", "--no-desktop", "/usr/share")

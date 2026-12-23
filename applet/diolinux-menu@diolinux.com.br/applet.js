@@ -222,7 +222,6 @@ class DiolinuxMenu extends Applet.IconApplet {
                                       x_expand: true, y_expand: true });
         this._layer.connect('button-press-event', () => { this._closeContext(); return Clutter.EVENT_STOP; });
         stack.add_child(this._layer);
-        this._orientation = orientation;
         this._resizer = new Resizer(() => this._gripCorner(), () => this.centered, this.menu.actor, () => this._orientation,
                                     (w, h) => this._onResized(w, h), () => main.width, () => main.height);
 
@@ -626,13 +625,9 @@ class DiolinuxMenu extends Applet.IconApplet {
 
     on_applet_clicked() { this.menu.toggle(); }
 
-    on_orientation_changed(orientation) {
-        this.menu.destroy();
-        this.state.reset();
-        this._buildMenu(orientation);
-        this._loadApps();
-        this._loadFavorites();
-    }
+    // O menu acompanha sozinho a troca de lado do painel. Recriá-lo deixaria o
+    // antigo, já destruído, recebendo os avisos do Cinnamon.
+    on_orientation_changed() { this.menu.close(false); }
 
     on_applet_removed_from_panel() {
         Main.keybindingManager.removeXletHotKey(this, 'overlay-key');

@@ -9,6 +9,7 @@ const GObject = imports.gi.GObject;
 const Main = imports.ui.main;
 const Me = imports.ui.extension.getCurrentExtension();
 const { BlurPass, GlassPass } = Me.imports.effects;
+const { BeforeRedraw } = Me.imports.later;
 const { surfacesOf } = Me.imports.surfaces;
 
 const REDUCTION = 4;    // reduzir antes de desfocar custa ~1/16 dos pixels
@@ -61,13 +62,17 @@ class BlurSurface {
 
 // Blur atrás da barra do painel e dos menus: mostra janelas e wallpaper.
 var BlurBehind = class {
-    constructor(target, radius) {
+    // hidden: função que diz se o alvo está opaco; o blur atrás dele seria perdido.
+    constructor(target, radius, hidden = () => false) {
         this.target = target;
+        this._hidden = hidden;
         this._surface = new BlurSurface(new Clutter.Clone({ source: global.window_group }), radius);
         this.frame = this._surface.frame;
         this._ids = ['notify::allocation', 'notify::visible', 'notify::opacity',
-                     'notify::translation-x', 'notify::translation-y', 'style-changed']
+                     'notify::translation-x', 'notify::translation-y']
             .map(sig => target.connect(sig, () => this.sync()));
+        this._styled = new BeforeRedraw(() => this.sync());
+        this._ids.push(target.connect('style-changed', () => this._styled.queue()));
         this._ids.push(target.connect('parent-set', () => this._restack()));
         this._restack();
         this.sync();
@@ -86,8 +91,7 @@ var BlurBehind = class {
         let t = this.target;
         let box = t.get_allocation_box();
         let [w, h] = [Math.round(box.x2 - box.x1), Math.round(box.y2 - box.y1)];
-        // Atrás de um alvo opaco (barra encostada) o blur seria trabalho perdido.
-        this.frame.visible = t.visible && w > 0 && h > 0 && !t.diolinuxOpaque;
+        this.frame.visible = t.visible && w > 0 && h > 0 && !this._hidden();
         if (!this.frame.visible) return;
         // O Cinnamon reordena o menu na pilha ao abri-lo; acompanhar.
         if (this.frame.get_next_sibling() !== t) this._restack();
@@ -115,6 +119,7 @@ var BlurBehind = class {
     destroy(targetGone = false) {
         if (!targetGone) this._ids.forEach(id => this.target.disconnect(id));
         this._ids = [];
+        this._styled.cancel();
         this.frame.destroy();
     }
 };

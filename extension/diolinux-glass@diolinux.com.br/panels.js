@@ -1,9 +1,9 @@
 // O painel como barra flutuante, que encosta na borda da tela quando uma janela
 // maximizada ou lado a lado chega até ela.
 //
-// O ator do painel é MARGIN maior que a barra visível de cada lado. A barra é um
+// O ator do painel é uma margem maior que a barra visível de cada lado. A barra é um
 // ator próprio, logo abaixo dele, para poder ser animada: ao encostar, o painel
-// desliza MARGIN para fora da tela enquanto a barra se alarga até as laterais.
+// desliza essa margem para fora da tela enquanto a barra se alarga até as laterais.
 // A espessura da barra e a área reservada para ela são sempre as mesmas, e por
 // isso as janelas não mudam de tamanho durante a transição.
 
@@ -14,13 +14,13 @@ const Mainloop = imports.mainloop;
 const Meta = imports.gi.Meta;
 const St = imports.gi.St;
 const { PanelLoc } = imports.ui.panel;
+const Me = imports.ui.extension.getCurrentExtension();
+const { barAt, reserved } = Me.imports.geometry;
+const { BeforeRedraw } = Me.imports.later;
 
-const DOCKED = 'diolinux-docked';
 const MANAGED = 'diolinux-panel';    // no tema: quem desenha a barra é a extensão
 const DURATION = 260;
-
-var MARGIN = 8;
-const RADIUS = 16;
+const SIDES = { [PanelLoc.top]: 'top', [PanelLoc.bottom]: 'bottom', [PanelLoc.left]: 'left', [PanelLoc.right]: 'right' };
 
 // Uma barra, ligada a um painel do Cinnamon.
 class PanelBar {
@@ -28,13 +28,18 @@ class PanelBar {
         this.panel = panel;
         this._progress = 0;    // 0 = flutuando, 1 = encostada
         this._docked = false;
+        this._restack = new BeforeRedraw(() => {
+            if (panel.actor.get_parent() === Main.uiGroup) Main.uiGroup.set_child_below_sibling(this.actor, panel.actor);
+        });
+        this.margin = this._radius = 0;
         this.actor = new St.Widget({ style_class: 'diolinux-panel-bar', reactive: false });
         Main.uiGroup.insert_child_below(this.actor, panel.actor);
         panel.actor.add_style_class_name(MANAGED);
         this._bindings = ['visible', 'opacity'].map(p =>
             panel.actor.bind_property(p, this.actor, p, GObject.BindingFlags.SYNC_CREATE));
         this._ids = [panel.actor.connect('notify::allocation', () => this._layout()),
-                     panel.actor.connect('style-changed', () => this._layout())];
+                     panel.actor.connect('style-changed', () => { this._readTheme(); this._layout(); })];
+        this._readTheme();
         this._reserve();
         this._layout();
     }
@@ -44,20 +49,37 @@ class PanelBar {
     // e por isso lá fica o cálculo original.
     _reserve() {
         if (!Meta.is_wayland_compositor()) return;
-        let actor = this.panel.actor, trim = 2 * MARGIN * global.ui_scale;
-        let { panelPosition: side } = this.panel;
-        let vertical = side === PanelLoc.left || side === PanelLoc.right;
-        actor.get_transformed_position = () => [actor.x + (side === PanelLoc.right ? trim : 0),
-                                                actor.y + (side === PanelLoc.bottom ? trim : 0)];
-        actor.get_transformed_size = () => vertical ? [actor.get_width() - trim, actor.get_height()] : [actor.get_width(), actor.get_height() - trim];
+        let area = () => reserved(this._box(), this.margin);
+        this.panel.actor.get_transformed_position = () => { let { x, y } = area(); return [x, y]; };
+        this.panel.actor.get_transformed_size = () => { let { width, height } = area(); return [width, height]; };
         Main.layoutManager.updateChrome();
+    }
+
+    _box() {
+        let { actor, panelPosition } = this.panel, [width, height] = actor.get_size();    // panel.height é outra coisa
+        return { x: actor.x, y: actor.y, width, height, side: SIDES[panelPosition] };
+    }
+
+    // As medidas e as cores vêm do tema (theme/metrics.json e palette.json).
+    _readTheme() {
+        let node = this.panel.actor.get_theme_node(), margin = this.margin;
+        this.margin = node.get_length('-diolinux-bar-margin');
+        this._radius = node.get_length('-diolinux-bar-radius') / global.ui_scale;    // o CSS multiplica de novo
+        if (this.margin !== margin && Meta.is_wayland_compositor()) Main.layoutManager.updateChrome();
+    }
+
+    get docked() { return this._docked; }
+    get opaque() { return this._progress === 1; }
+
+    // Onde a barra fica depois da transição.
+    get target() {
+        let box = this._box();
+        return { side: box.side, bar: barAt(box, this.margin, this._docked ? 1 : 0).bar };
     }
 
     setDocked(docked) {
         if (docked === this._docked) return;
         this._docked = docked;
-        if (docked) this.panel.actor.add_style_class_name(DOCKED);
-        else this.panel.actor.remove_style_class_name(DOCKED);
         this._stop();
         let from = this._progress, to = docked ? 1 : 0;
         if (!Main.animations_enabled || !this.panel.actor.mapped) {
@@ -90,30 +112,25 @@ class PanelBar {
     }
 
     _layout() {
-        let actor = this.panel.actor, scale = global.ui_scale, t = this._progress;
+        let actor = this.panel.actor, t = this._progress;
         if (!actor.get_stage()) return;
-        let slide = MARGIN * scale * t, side = MARGIN * scale * (1 - t), edge = MARGIN * scale;
-        let { panelPosition: loc } = this.panel;
-        let dx = loc === PanelLoc.left ? -slide : loc === PanelLoc.right ? slide : 0;
-        let dy = loc === PanelLoc.top ? -slide : loc === PanelLoc.bottom ? slide : 0;
-        actor.set_translation(dx, dy, 0);
-        let [mx, my] = dx || loc === PanelLoc.left || loc === PanelLoc.right ? [edge, side] : [side, edge];
-        this.actor.set_position(actor.x + dx + mx, actor.y + dy + my);
-        this.actor.set_size(Math.max(1, actor.get_width() - 2 * mx), Math.max(1, actor.get_height() - 2 * my));
+        let { slide, bar } = barAt(this._box(), this.margin, t);
+        actor.set_translation(slide[0], slide[1], 0);
+        this.actor.set_position(bar.x, bar.y);
+        this.actor.set_size(bar.width, bar.height);
 
-        this.actor.diolinuxOpaque = t === 1;
         let mix = (a, b) => Math.round(a + (b - a) * t);
         let css = (a, b, fade = 1) => `rgba(${mix(a.red, b.red)}, ${mix(a.green, b.green)}, ${mix(a.blue, b.blue)}, ${(mix(a.alpha, b.alpha) * fade / 255).toFixed(3)})`;
         let glass = this._color('-diolinux-bar'), solid = this._color('-diolinux-bar-docked'), line = this._color('-diolinux-bar-edge');
         this.actor.set_style(`background-color: ${css(glass, solid)}; border: ${t < 1 ? 1 : 0}px solid ${css(line, line, 1 - t)}; ` +
-                             `border-radius: ${Math.round(RADIUS * (1 - t))}px;`);
-        if (this.actor.get_next_sibling() !== actor && actor.get_parent() === Main.uiGroup)
-            Main.uiGroup.set_child_below_sibling(this.actor, actor);
+                             `border-radius: ${Math.round(this._radius * (1 - t))}px;`);
+        if (this.actor.get_next_sibling() !== actor) this._restack.queue();
     }
 
     // gone: o painel já foi destruído.
     destroy(gone = false) {
         this._stop();
+        this._restack.cancel();
         this._bindings.forEach(b => b.unbind());
         if (!gone) {
             let actor = this.panel.actor;
@@ -121,7 +138,6 @@ class PanelBar {
             delete actor.get_transformed_position;
             delete actor.get_transformed_size;
             actor.set_translation(0, 0, 0);
-            actor.remove_style_class_name(DOCKED);
             actor.remove_style_class_name(MANAGED);
         }
         this.actor.destroy();
@@ -148,6 +164,18 @@ var PanelDocker = class {
         this._syncBars();
         this._queue();
     }
+
+    // Distância entre a barra e a borda da tela, em pixels da tela.
+    get margin() { return Math.max(0, ...[...this._bars.values()].map(({ bar }) => bar.margin)); }
+
+    // Barras encostadas do monitor: [{ side, bar: retângulo visível }].
+    dockedBars(monitorIndex) {
+        return [...this._bars].filter(([panel, { bar }]) => bar.docked && panel.monitorIndex === monitorIndex)
+            .map(([, { bar }]) => bar.target);
+    }
+
+    // Verdadeiro se o ator é uma barra que já não deixa ver nada atrás.
+    hides(actor) { return [...this._bars.values()].some(({ bar }) => bar.actor === actor && bar.opaque); }
 
     // Acompanha painéis criados, removidos ou movidos de lado.
     _syncBars() {

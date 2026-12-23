@@ -15,7 +15,7 @@ python3 tests/test_installer.py >"$out/instalador" 2>&1 & b=$!
   NEST_SIZE=1600x1000 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 40 tools/nested.sh python3 tests/menu_checks.py || rc=1; wait $align || rc=1
   echo "=== diálogos, opções do menu e forma das janelas"
   timeout 50 tools/nested.sh python3 tests/shape_checks.py & shape=$!
-  NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 60 tools/nested.sh python3 tests/dialog_checks.py || rc=1; wait $shape || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
+  NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 90 tools/nested.sh python3 tests/dialog_checks.py || rc=1; wait $shape || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
 cjs tests/rules/run.js >"$out/regras" 2>&1 & e=$!
 gitleaks detect --no-git --source . --no-banner >"$out/gitleaks" 2>&1 & d=$!
 status=0

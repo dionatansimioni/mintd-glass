@@ -48,9 +48,6 @@ KEYS = [(CINNAMON, k) for k in ("enabled-extensions", "enabled-applets", "panels
     ("org.cinnamon.desktop.background", "picture-uri"), ("org.x.apps.portal", "color-scheme"),
     ("org.x.velocitty", "palette"), ("org.x.velocitty", "color-scheme")]
 WINDOW_LIST = "grouped-window-list@cinnamon.org"
-# Barra de 48px mais 8px de cada lado. Múltiplos de 4 dão pixels inteiros em 125%,
-# 150% e 175%, o que mantém os realces centralizados.
-PANEL_HEIGHT = 64
 ICON_SIZE = 32
 
 
@@ -187,6 +184,13 @@ def set_mode(mode):
         (DATA / f"backgrounds/diolinux/diolinux-{mode}.jpg").as_uri())
 
 
+def panel_height():
+    """Barra mais a margem de cada lado. Múltiplos de 4 dão pixels inteiros em
+    125%, 150% e 175%, o que mantém os realces centralizados."""
+    metrics = json.loads((ROOT / "theme/metrics.json").read_text())
+    return metrics["panel_bar"] + 2 * metrics["panel_margin"]
+
+
 def set_layout():
     """Menu à esquerda, janelas no centro e painel principal mais alto."""
     s = Gio.Settings.new(CINNAMON)
@@ -203,7 +207,7 @@ def set_layout():
             continue    # separava o menu das janelas, que agora estão no centro
         applets.append(":".join(parts))
     s.set_strv("enabled-applets", applets)
-    s.set_strv("panels-height", [f"1:{PANEL_HEIGHT}" if h.startswith("1:") else h for h in s.get_strv("panels-height")])
+    s.set_strv("panels-height", [f"1:{panel_height()}" if h.startswith("1:") else h for h in s.get_strv("panels-height")])
     sizes = json.loads(s.get_string("panel-zone-icon-sizes"))
     for zone in sizes:
         if zone.get("panelId") == 1:

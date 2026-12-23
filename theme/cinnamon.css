@@ -5,17 +5,18 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 
 /* ---- Painel flutuante ---- */
 #panel { font-weight: 600; color: {{fg}}; }
-/* A barra é um SVG de 9 fatias com 8px transparentes em volta: o Cinnamon não
+/* A barra é um SVG de 9 fatias com a margem transparente em volta: o Cinnamon não
    desconta a margem CSS da posição, e assim a área reservada fica correta. */
 .panel-top, .panel-bottom, .panel-left, .panel-right {
-  color: {{fg}}; background-color: transparent; border: none; box-shadow: none; padding: 0 8px;
-  border-image: url("diolinux/panel.svg") 26 26 26 26;
-  -diolinux-bar: {{glass}}; -diolinux-bar-docked: {{surface}}; -diolinux-bar-edge: {{glass_edge}}; }
+  color: {{fg}}; background-color: transparent; border: none; box-shadow: none; padding: 0 {{panel_margin}}px;
+  border-image: url("diolinux/panel.svg") {{panel_slice}} {{panel_slice}} {{panel_slice}} {{panel_slice}};
+  -diolinux-bar: {{glass}}; -diolinux-bar-docked: {{surface}}; -diolinux-bar-edge: {{glass_edge}};
+  -diolinux-bar-margin: {{panel_margin}}px; -diolinux-bar-radius: {{panel_radius}}px; }
 /* Com a extensão, quem desenha a barra é ela, para poder animá-la. */
 .panel-top.diolinux-panel, .panel-bottom.diolinux-panel, .panel-left.diolinux-panel, .panel-right.diolinux-panel { border-image: none; }
 .panelLeft:ltr, .panelRight:ltr { padding-left: 6px; padding-right: 6px; }
 
-.applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: 12px 1px; transition-duration: 150; }
+.applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: {{panel_item}}px 1px; transition-duration: 150; }
 .applet-box:hover { color: {{fg}}; background-color: {{hover}}; }
 .applet-box:checked, .applet-box:active { color: {{fg}}; background-color: {{pressed}}; }
 .applet-cornerbar-box { padding: 0 6px; }

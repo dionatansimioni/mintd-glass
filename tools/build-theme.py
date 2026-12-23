@@ -18,7 +18,7 @@ PARTS = {"cinnamon/cinnamon.css": "cinnamon.css", "gtk-3.0/gtk.css": "gtk-3.0.cs
 
 
 def render(template, colors):
-    return re.sub(r"\{\{(\w+)\}\}", lambda m: colors[m[1]], template)
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: str({**METRICS, **colors}[m[1]]), template)
 
 
 def recolor(text, accent):
@@ -71,27 +71,30 @@ def split_alpha(color):
 
 
 def panel_svg(colors):
-    """Barra flutuante: retângulo arredondado com 8px transparentes em volta."""
+    """Barra flutuante: retângulo arredondado com a margem transparente em volta."""
+    margin, radius = METRICS["panel_margin"], METRICS["panel_radius"]
+    size = 2 * (margin + radius) + 32    # o meio é esticado pelo border-image
     fill, fa = split_alpha(colors["glass"])
     edge, ea = split_alpha(colors["glass_edge"])
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">'
-            f'<rect x="8.5" y="8.5" width="63" height="63" rx="15.5" fill="{fill}" fill-opacity="{fa}" '
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">'
+            f'<rect x="{margin + 0.5}" y="{margin + 0.5}" width="{size - 2 * margin - 1}" height="{size - 2 * margin - 1}" rx="{radius - 0.5}" fill="{fill}" fill-opacity="{fa}" '
             f'stroke="{edge}" stroke-opacity="{ea}"/></svg>\n')
 
 
 def item_svg(colors, fill, mark):
-    """Realce de um item do painel, recuado 4px dentro da barra de 48px.
+    """Realce de um item do painel, recuado dentro da barra (panel_inset).
 
     O indicador usa a cor do texto, que contrasta com o vidro sobre qualquer
     wallpaper, e muda de forma: ponto (aberto) ou traço (em foco).
     """
+    top, inset, bar = METRICS["panel_item"], METRICS["panel_inset"], METRICS["panel_bar"]
     box = dot = ""
     if fill:
         rgb, a = split_alpha(colors[fill])
-        box = f'<rect x="1" y="12" width="38" height="40" rx="10" fill="{rgb}" fill-opacity="{a}"/>'
+        box = f'<rect x="1" y="{top}" width="38" height="{bar - 2 * inset}" rx="10" fill="{rgb}" fill-opacity="{a}"/>'
     if mark:
-        dot = f'<rect x="{20 - mark / 2}" y="48" width="{mark}" height="3" rx="1.5" fill="{colors["mark"]}"/>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="64">{box}{dot}</svg>\n'
+        dot = f'<rect x="{20 - mark / 2}" y="{top + bar - 2 * inset - 4}" width="{mark}" height="3" rx="1.5" fill="{colors["mark"]}"/>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="{METRICS["panel_height"]}">{box}{dot}</svg>\n'
 
 
 SWITCHES = {"off": ("pressed", None), "on": ("accent", None), "on_selected": (None, "#ffffff"),
@@ -278,6 +281,10 @@ ButtonLayout=:minimize,maximize,close
 
 
 PALETTE = json.loads((ROOT / "theme/palette.json").read_text())
+METRICS = json.loads((ROOT / "theme/metrics.json").read_text())
+METRICS["panel_height"] = METRICS["panel_bar"] + 2 * METRICS["panel_margin"]    # o ator do painel no Cinnamon
+METRICS["panel_item"] = METRICS["panel_margin"] + METRICS["panel_inset"]        # do ator ao realce de um item
+METRICS["panel_slice"] = METRICS["panel_margin"] + METRICS["panel_radius"] + 2  # quina do border-image
 if __name__ == "__main__":
     dest = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist"
     (dest / "themes").mkdir(parents=True, exist_ok=True)

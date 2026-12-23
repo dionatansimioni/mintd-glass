@@ -19,7 +19,7 @@ class DiolinuxGlass {
         this._blurs = new Map();   // ator -> BlurBehind
         this._windows = null;
         this._docker = new PanelDocker();
-        this._spacer = new MenuSpacer();
+        this._spacer = new MenuSpacer(this._docker);
         this._thumbnails = null;
         this._opener = new WindowOpener();
         this.settings = new Settings.ExtensionSettings(this, uuid);
@@ -49,7 +49,7 @@ class DiolinuxGlass {
         let hasClass = c => actor.has_style_class_name && actor.has_style_class_name(c);
         let isPopup = ['menu', 'info-osd', 'osd-window', 'diolinux-panel-bar'].some(hasClass) || actor.name === 'Tooltip';
         if (!isPopup) return;
-        this._blurs.set(actor, new BlurBehind(actor, this.blurRadius));
+        this._blurs.set(actor, new BlurBehind(actor, this.blurRadius, () => this._docker.hides(actor)));
         actor.connect('destroy', () => {
             let blur = this._blurs.get(actor);
             this._blurs.delete(actor);

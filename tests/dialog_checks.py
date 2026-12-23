@@ -97,4 +97,21 @@ check("ícone do menu pode ser um arquivo", js("ap._applet_icon.icon_type==impor
 option(MENU, "menu-icon", "nao-existe")
 check("ícone inválido usa o do Cinnamon", js("ap._applet_icon.icon_name") == "cinnamon-symbolic", js("ap._applet_icon.icon_name"))
 
+js("ap.menu.close(false);1")
+
+for side, gap in (("top", "m.y-b.y-b.height"), ("left", "m.x-b.x-b.width")):
+    subprocess.run(["gsettings", "set", "org.cinnamon", "panels-enabled", f"['1:0:{side}']"], check=True)
+    time.sleep(1.2)
+    open_menu()
+    distance = js("var m=ap.menu.actor,b=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar'));" + gap)
+    check(f"painel em outro lado ({side}): menu a 8px da barra", distance == "8", distance)
+    js("ap.menu.close(false);1")
+
+# Com outro tema, a extensão não pode deixar margens; na volta, tudo se refaz.
+bar = "(b=>[b.x,b.width])(imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar')))"
+for name, expected in (("Mint-Y-Dark", [0, 64]), (theme, [8, 48])):
+    subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", name], check=True)
+    time.sleep(1)
+    check(f"barra do painel segue o tema {name}", data(bar) == expected, data(bar))
+
 finish()
