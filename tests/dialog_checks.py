@@ -3,7 +3,7 @@
 Rodar por meio de tools/nested.sh."""
 import json, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools"))
-from bench import MENU, ROOT, check, data, finish, js, option, python, shot
+from bench import MENU, ROOT, check, data, finish, js, open_menu, option, python, shot
 
 
 def app(*args):
@@ -44,23 +44,21 @@ colors = p.communicate()[0].split("\n")
 check("app aberto relê o tema", colors[0] == "sem cor" and "rgb(1,2,3)" in colors, colors)
 css.write_text(original)
 
-js(f'var ap=imports.ui.main.AppletManager.getRunningInstancesForUuid("{MENU}")[0];1')
-js("ap.menu.open(false);1")
-time.sleep(0.5)
+open_menu()
 first = js("ap.menu.actor.height")
-js("ap.menu.close(false);ap.menu.open(false);1")
-time.sleep(0.4)
+js("ap.menu.close(false);1")
+open_menu()
 check("menu tem a mesma altura na primeira e na segunda abertura", js("ap.menu.actor.height") == first, first)
-check("modo lista é o padrão", js("String(ap._tiles)") == "null")
+check("modo lista é o padrão", js("ap.state.grid") == "false")
 js("ap.menu.close(false);1")
 
 for key, value in (("app-view", "grid"), ("centered", True)):
     option(MENU, key, value)
-js("ap.menu.open(false);1")
-time.sleep(0.6)
-grid = json.loads(js("var r=ap._visibleRows().slice(0,2*ap._tileColumns).map(r=>r.button);"
-                     "JSON.stringify([ap._tileColumns,r.map(b=>[b.x,b.y,b.width,b.height]),ap._appsView.width])"))
-columns, tiles, width = grid
+open_menu()
+grid = json.loads(js("var r=ap.state.visible.slice(0,24).map(r=>r.button);"
+                     "JSON.stringify([r.map(b=>[b.x,b.y,b.width,b.height]),ap._appsView.width])"))
+tiles, width = grid
+columns = len({t[0] for t in tiles})
 overlap = any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
               for i, a in enumerate(tiles) for b in tiles[i + 1:])
 check("grade tem colunas, sem itens sobrepostos nem para fora", columns >= 3 and not overlap and all(t[0] + t[2] <= width for t in tiles), f"{columns} colunas, largura {width}, {tiles[:3]}")
@@ -68,13 +66,15 @@ shot("grade")
 check("grade abre com as categorias recolhidas", js("ap._categoriesView.visible+','+ap._categoryToggle.visible") == "false,true")
 js("ap._categoryToggle.emit('clicked',1);1")
 time.sleep(0.4)
-shown = json.loads(js("JSON.stringify([ap._categoriesView.visible,ap._tileColumns])"))
+shown = data("[ap._categoriesView.visible,new Set(ap.state.visible.map(r=>r.button.x)).size]")
 check("botão revela as categorias e a grade se ajusta", shown[0] and shown[1] < columns, f"{columns} -> {shown[1]} colunas")
-label = "ap._categoryToggle.get_child().get_child_at_index(1).get_first_child().text"
+label = "ap._categoryToggle.textLabel.text"
 js("ap._categoryButtons[2].button.emit('clicked',1);1")
-check("botão mostra a categoria atual", js(f"{label}==ap._categoryButtons[2].name") == "true", js(label))
+check("botão mostra a categoria atual", js(f"{label}==ap._categoryButtons[2].button.textLabel.text") == "true", js(label))
+time.sleep(0.3)    # o realce muda com uma transição
 shot("categorias")
-js("ap.menu.close(false);ap.menu.open(false);1")
+js("ap.menu.close(false);1")
+open_menu()
 check("ao reabrir, as categorias voltam recolhidas", js("ap._categoriesView.visible") == "false")
 js("ap._entry.set_text('con');1")
 time.sleep(0.3)
@@ -91,7 +91,7 @@ check("menu centralizado", max(map(abs, center)) <= 2, center)
 option(MENU, "app-view", "list")
 check("na lista as categorias ficam sempre visíveis", js("ap._categoriesView.visible+','+ap._categoryToggle.visible") == "true,false")
 option(MENU, "centered", False)
-check("volta ao modo lista", js("String(ap._tiles)") == "null")
+check("volta ao modo lista", js("ap.state.grid") == "false")
 option(MENU, "menu-icon", "/usr/share/icons/hicolor/48x48/apps/blueman.png")
 check("ícone do menu pode ser um arquivo", js("ap._applet_icon.icon_type==imports.gi.St.IconType.FULLCOLOR") == "true")
 option(MENU, "menu-icon", "nao-existe")

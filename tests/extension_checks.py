@@ -5,7 +5,7 @@ Medem pixels da tela aninhada, e não só o estado interno dos objetos.
 import json, os, pathlib, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools"))
 from PIL import ImageChops
-from bench import GLASS, ROOT, ROUNDED, check, data, finish, frame, js, launch, python, scale, shot, stage, surface, wait, window
+from bench import GLASS, ROOT, ROUNDED, check, data, finish, frame, js, launch, open_menu, python, scale, shot, stage, surface, wait, window
 
 FIND, NEMO = window("square_window.py"), window("nemo")
 GROUP = sys.argv[1] if len(sys.argv) > 1 else "tudo"
@@ -115,8 +115,8 @@ try:
     check("cantos preservam a cor do vidro", max(abs(x - y) for x, y in zip(a, b)) <= 3, f"{a} x {b}")
 
     if GROUP in ("tudo", "menu"):
-        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("diolinux-menu"));menu._delegate.open(false);1')
-        time.sleep(0.6)
+        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("diolinux-menu"));1')
+        open_menu()
         check("blur imediatamente abaixo do menu", js("var p=menu.get_previous_sibling();p.get_n_children()==1&&p.visible&&p.width==menu.width") == "true")
         shot("menu")
         wait("imports.ui.main.getPanels().find(p=>p).actor.y>=menu.y+menu.height", 2)
@@ -138,12 +138,12 @@ try:
         count = "imports.ui.main.uiGroup.get_n_children()"
         # Numa avaliação só: o mouse real pode passar pela janela de teste.
         found, first, after = json.loads(js(
-            'var ap=menu._delegate.launcher;ap._entry.set_text("calcul");var first=ap._selected.app.get_id();'
-            'var other=ap._visibleRows().find(r=>r!==ap._selected);if(other){other.button.hover=false;other.button.hover=true}'
-            'JSON.stringify([ap._visibleRows().map(r=>r.app.get_id()),first,ap._selected.app.get_id()])'))
+            'ap._entry.set_text("calcul");var first=ap.state.selected.app.get_id();'
+            'var other=ap.state.visible.find(r=>r!==ap.state.selected);if(other){other.button.hover=false;other.button.hover=true}'
+            'JSON.stringify([ap.state.visible.map(r=>r.app.get_id()),first,ap.state.selected.app.get_id()])'))
         check("busca encontra e seleciona a Calculadora", "Calculator" in first, found)
         check("ponteiro parado não rouba a seleção da busca", after == first, after)
-        js("ap._entry.set_text('');ap._openContext(ap._selected?ap._selected.app:ap._rows[0].app,ap._rows[0].button);1")
+        js("ap._entry.set_text('');ap._openContext(ap.state.selected?ap.state.selected.app:ap._rows[0].app,ap._rows[0].button);1")
         time.sleep(0.4)
         shot("contexto")
         items = int(js("ap._context.menu.numMenuItems"))
@@ -163,8 +163,7 @@ try:
 
         spawned = js("var U=imports.misc.util,sp=U.spawnCommandLine,ran=[];U.spawnCommandLine=c=>ran.push(c);ap._userButton.emit('clicked',1);U.spawnCommandLine=sp;ran.join()+'|'+ap.menu.isOpen")
         check("clicar na foto abre a configuração de usuários e fecha o menu", spawned in ("mintsysadm --users|false", "cinnamon-settings user|false"), spawned)
-        js("ap.menu.open(false);1")
-        time.sleep(0.4)
+        open_menu()
 
         # Arrastar a alça do canto de verdade, com um ponteiro virtual.
         js("var CL=imports.gi.Clutter,vp=CL.get_default_backend().get_default_seat().create_virtual_device(CL.InputDeviceType.POINTER_DEVICE),OX=0,OY=0;"

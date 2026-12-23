@@ -7,11 +7,12 @@ que falha em silêncio daria resultados sem sentido.
 
     js(código)            valor como texto       data(código)   valor via JSON
     wait(código)          espera virar true      shot(nome)     captura (Image)
+    open_menu()           abre o nosso menu
     check(nome, ok, det)  registra o resultado   finish()       confere o log e sai
 
 Na linha de comando, avalia um código e imprime o valor (ver nest-eval.sh).
 """
-import json, os, pathlib, re, subprocess, sys, time
+import fcntl, json, os, pathlib, re, subprocess, sys, time
 
 from gi.repository import Gio, GLib
 
@@ -25,6 +26,7 @@ ROUNDED = "diolinux-rounded-corners"
 LOG_ERRORS = re.compile(r"JS ERROR|LookingGlass/(error|trace)|CRITICAL|TypeError|already registered|"
                         r"compilation failed|Failed to link|already disposed")
 _failures = []
+_turn = None
 
 
 class EvalError(RuntimeError):
@@ -79,6 +81,24 @@ def surface(actor):
 def frame(actor):
     """[x, y, largura, altura] da janela, sem a sombra."""
     return data(f"(f=>[f.x,f.y,f.width,f.height])(({actor}).meta_window.get_frame_rect())")
+
+
+def open_menu():
+    """Abre o menu e deixa o applet em `ap`. O menu toma o teclado e o mouse, e a
+    sessão real só os cede a um Cinnamon aninhado por vez: a trava, comum a todas
+    as sessões, dura até o fim do teste."""
+    global _turn
+    if not _turn:
+        _turn = open(NEST.parent / "dmt-menu.lock", "w")
+        fcntl.flock(_turn, fcntl.LOCK_EX)
+    js(f"var ap=imports.ui.main.AppletManager.getRunningInstancesForUuid('{MENU}')[0];1")
+    for _ in range(5):
+        js("ap.menu.open(false);1")
+        time.sleep(0.4)
+        if js("ap.menu.isOpen&&ap.menuManager.grabbed") == "true":
+            return
+        time.sleep(1)
+    raise EvalError("o menu não abriu: outro programa está usando o teclado ou o mouse com exclusividade")
 
 
 def stage():

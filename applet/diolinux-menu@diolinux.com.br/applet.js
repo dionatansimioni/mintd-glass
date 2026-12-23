@@ -20,6 +20,7 @@ const UserWidget = imports.ui.userWidget;
 const St = imports.gi.St;
 const Tooltips = imports.ui.tooltips;
 const Util = imports.misc.util;
+const { MenuState } = imports.ui.extension.getCurrentExtension().imports.menuState;
 
 // "Usuários" da Administração do sistema; o próprio programa pede a senha.
 function openUsers() {
@@ -30,8 +31,6 @@ function openUsers() {
 const LIST_HEIGHT = 300;      // da lista, enquanto o usuário não escolhe um tamanho
 const MIN_LIST_HEIGHT = 140;
 const MIN_WIDTH = 520;
-const PADDING = 18;           // o mesmo de .diolinux-menu-main no tema
-const GAP = 12;               // idem, de .diolinux-menu-lists
 const SCROLLBAR = 18;
 const CORNER = 26;            // área da alça de redimensionar
 const FAVORITE_ICON = 48;
@@ -40,7 +39,6 @@ const TILE_ICON = 40;
 const TILE_WIDTH = 96;          // mínima, no modo grade
 
 const appSystem = Cinnamon.AppSystem.get_default();
-const normalize = s => (s || '').normalize('NFKD').replace(/\p{Grapheme_Extend}/gu, '').toLowerCase();
 const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', ignorePunctuation: true });
 
 // Percorre o menu do sistema: [{ app, categories: Set }] e [{ id, name, icon }].
@@ -93,8 +91,9 @@ function makeButton(styleClass, icon, text, { vertical = false, onClick, onSecon
     let addLabel = (t, cls) => {
         let label = new St.Label({ text: t, style_class: cls });
         labels.add(label, { x_fill: !vertical, x_align: vertical ? St.Align.MIDDLE : St.Align.START });
+        return label;
     };
-    if (text) addLabel(text, `${styleClass}-label`);
+    if (text) button.textLabel = addLabel(text, `${styleClass}-label`);
     if (description) addLabel(description, 'diolinux-menu-description');
     if (text) box.add(labels, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.MIDDLE });
     button.set_child(box);
@@ -154,9 +153,10 @@ class DiolinuxMenu extends Applet.IconApplet {
 
         this._session = new GnomeSession.SessionManager();
         this._context = null;
-        this._category = null;
-        this._rows = [];
-        this._selected = null;
+        this.state = new MenuState();
+        this._rows = [];              // um por aplicativo: { app, button, name, keywords, categories }
+        this._categoryButtons = [];
+        this._highlighted = null;     // a linha desenhada como selecionada
 
         this.menuManager = new PopupMenu.PopupMenuManager(this);
         this._buildMenu(orientation);
@@ -228,7 +228,7 @@ class DiolinuxMenu extends Applet.IconApplet {
 
         this._entry = new St.Entry({ name: 'menu-search-entry', hint_text: _("Search"), track_hover: true, can_focus: true });
         this._entry.set_primary_icon(new St.Icon({ icon_name: 'xsi-search', icon_type: St.IconType.SYMBOLIC, style_class: 'diolinux-menu-search-icon' }));
-        this._entry.clutter_text.connect('text-changed', () => this._filter());
+        this._entry.clutter_text.connect('text-changed', () => this._change(() => this.state.search(this._entry.get_text())));
         this._entry.clutter_text.connect('key-press-event', (a, event) => this._onKey(event));
         main.add(this._entry, { x_fill: true });
 
@@ -240,11 +240,10 @@ class DiolinuxMenu extends Applet.IconApplet {
         this._body = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-body' });
         main.add(this._body, { expand: true });
         // Na grade as categorias ficam recolhidas; este botão as revela e mostra a atual.
-        this._showCategories = false;
         this._categoryToggle = makeButton('diolinux-menu-toggle', new St.Icon({ icon_name: 'xsi-open-menu', icon_type: St.IconType.SYMBOLIC, icon_size: 16 }),
             ' ', { onClick: () => this._toggleCategories() });
         this._body.add(this._categoryToggle, { x_fill: false, x_align: St.Align.START });
-        let body = new St.BoxLayout({ style_class: 'diolinux-menu-lists' });
+        let body = this._lists = new St.BoxLayout({ style_class: 'diolinux-menu-lists' });
         this._body.add(body, { expand: true, x_fill: true, y_fill: true });
         let scroller = child => {
             let view = new St.ScrollView({ x_fill: true, y_fill: true, style_class: 'vfade' });
@@ -336,7 +335,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         let area = global.workspace_manager.get_active_workspace().get_work_area_for_monitor(monitor.index);
         width = Math.max(MIN_WIDTH, Math.min(width, area.width / scale - 32));
         this._main.set_width(width * scale);
-        let cell = Math.floor((width - 2 * PADDING) / this.columns) * scale;
+        let cell = Math.floor((width * scale - this._main.get_theme_node().get_horizontal_padding()) / this.columns);
         this._favoritesBox.get_children().forEach(row => row.get_children().forEach(b => b.set_width(cell)));
 
         this._body.set_height(LIST_HEIGHT * scale);
@@ -345,7 +344,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         this._body.set_height(-1);
         height = Math.max(natural - LIST_HEIGHT + MIN_LIST_HEIGHT, Math.min(height || natural, area.height / scale - 32));
         this._main.set_height(height * scale);
-        this._layoutTiles();
+        this._drawGrid();
 
         let { right, bottom } = this._gripCorner();
         this._grip.x_align = right ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
@@ -475,7 +474,7 @@ class DiolinuxMenu extends Applet.IconApplet {
             row.add(button);
         });
         this._hasFavorites = apps.length > 0;
-        this._updateVisibility();
+        this._drawPanes();
         if (this.menu.isOpen) this._applySize();
     }
 
@@ -483,7 +482,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         this._closeContext();
         this._appsBox.destroy_all_children();
         this._categoriesBox.destroy_all_children();
-        this._selected = null;
+        this._highlighted = null;
         let [apps, categories] = loadApps();
 
         let grid = this.appView === 'grid';
@@ -500,27 +499,26 @@ class DiolinuxMenu extends Applet.IconApplet {
             } else {
                 this._appsBox.add(button, { x_fill: true });
             }
-            let row = { app, button, cats, name: normalize(app.get_name()),
-                        text: normalize([app.get_name(), app.get_description(), app.get_keywords(), app.get_id()].join(' ')) };
-            button.connect('notify::hover', () => { if (button.hover && this._pointerMoved()) this._select(row, false); });
+            let row = { app, button, name: app.get_name(), categories: cats,
+                        keywords: [app.get_description(), app.get_keywords(), app.get_id()].join(' ') };
+            button.connect('notify::hover', () => { if (button.hover && this._pointerMoved()) { this.state.selected = row; this._drawSelection(false); } });
             return row;
         });
 
-        this._categoryButtons = [{ id: null, name: _("All Applications"), icon: null }, ...categories].map(({ id, name, icon }) => {
+        categories = [{ id: null, name: _("All Applications"), icon: null }, ...categories];
+        this._categoryButtons = categories.map(({ id, name, icon }) => {
             let image = icon && this.symbolicCategories ? new St.Icon({ icon_name: symbolicIcon(icon), icon_type: St.IconType.SYMBOLIC, icon_size: 18 })
                              : icon ? new St.Icon({ gicon: icon, icon_size: 18 })
                              : new St.Icon({ icon_name: 'xsi-view-app-grid', icon_type: St.IconType.SYMBOLIC, icon_size: 18 });
-            let button = makeButton('diolinux-menu-category', image, name, { onClick: () => { this._category = id; this._filter(); } });
+            let button = makeButton('diolinux-menu-category', image, name, { onClick: () => this._change(() => this.state.choose(id)) });
             let mark = new St.Widget({ style_class: 'diolinux-menu-category-mark' });
             button.get_child().insert_child_at_index(mark, 0);
             button.get_child().child_set(mark, { y_fill: false, y_align: St.Align.MIDDLE });
             this._categoriesBox.add(button, { x_fill: true });
-            return { id, name, button };
+            return { id, button };
         });
-        this._filter();
+        this._change(() => this.state.load(this._rows, categories, grid));
     }
-
-    get _query() { return normalize(this._entry.get_text().trim()); }
 
     // A lista muda sob o ponteiro parado enquanto se digita; isso não é escolha
     // do usuário e não pode trocar o que o Enter vai abrir.
@@ -529,73 +527,54 @@ class DiolinuxMenu extends Applet.IconApplet {
         return !this._pointer || x !== this._pointer[0] || y !== this._pointer[1];
     }
 
-    // Mostra os apps da categoria ou, havendo busca, os que casam com ela.
-    _filter() {
+    // Muda o que está à mostra e redesenha, sempre na mesma ordem: cada passo
+    // depende do que o anterior deixou visível.
+    _change(update) {
         this._closeContext();
         this._pointer = global.get_pointer();
-        let words = this._query.split(/\s+/).filter(w => w);
-        for (let row of this._rows)
-            row.button.visible = words.length ? words.every(w => row.text.includes(w))
-                                              : !this._category || row.cats.has(this._category);
-        for (let { id, button } of this._categoryButtons || [])
-            button.change_style_pseudo_class('checked', id === this._category);
+        update();
+        let visible = new Set(this.state.visible), { category } = this.state;
+        for (let row of this._rows) row.button.visible = visible.has(row);
+        for (let { id, button } of this._categoryButtons)
+            button.change_style_pseudo_class('checked', !!category && id === category.id);
         this._appsView.get_vscroll_bar().get_adjustment().set_value(0);
-
-        // Na busca, quem tem o termo no começo do nome é a melhor escolha.
-        let visible = this._visibleRows();
-        let best = words.length ? visible.find(r => r.name.startsWith(words[0])) || visible.find(r => r.name.includes(words[0])) || visible[0] : null;
-        this._select(best || null);
-        this._updateVisibility();
-        this._layoutTiles();
+        this._drawSelection();
+        this._drawPanes();
+        this._drawGrid();
     }
 
-    // Distribui os aplicativos visíveis em colunas iguais.
-    _layoutTiles() {
-        let rows = this._visibleRows(), scale = global.ui_scale;
+    _drawPanes() {
+        let { panes, category } = this.state;
+        this._favoritesTitle.visible = this._favoritesBox.visible = panes.favorites && this._hasFavorites;
+        this._categoryToggle.visible = panes.toggle;
+        this._categoriesView.visible = panes.categories;
+        this._categoryToggle.change_style_pseudo_class('checked', panes.expanded);
+        if (!category) return;
+        this._categoryToggle.textLabel.text = category.name;
+        this._categoryToggle.set_accessible_name(`${_("Categories")}: ${category.name}`);
+    }
+
+    _drawGrid() {
         // Só aberto o menu tem estilo para medir; _applySize passa por aqui de novo.
-        if (!this._tiles || !this.menu.actor.visible) return;
+        if (!this.state.grid || !this.menu.actor.visible) return;
+        let rows = this.state.visible, scale = global.ui_scale;
         // Calculada, e não lida da lista, que ainda pode ter a largura anterior.
-        let side = this._categoriesView.visible ? this._categoriesView.get_preferred_width(-1)[1] + GAP * scale : 0;
-        let width = this._main.width - (2 * PADDING + SCROLLBAR) * scale - side;
-        let columns = this._tileColumns = Math.max(1, Math.floor(width / (TILE_WIDTH * scale)));
-        let cell = Math.floor(width / columns);
+        let side = this._categoriesView.visible ? this._categoriesView.get_preferred_width(-1)[1] + this._lists.get_theme_node().get_length('spacing') : 0;
+        let width = this._main.width - this._main.get_theme_node().get_horizontal_padding() - SCROLLBAR * scale - side;
+        let layout = this.state.arrange(width, TILE_WIDTH * scale);
         rows.forEach(({ button }) => button.set_size(-1, -1));    // para medir de novo
         let height = Math.max(0, ...rows.map(r => r.button.get_preferred_height(-1)[1]));
         rows.forEach(({ button }, i) => {
-            button.set_size(cell, height);
-            button.set_position(i % columns * cell, Math.floor(i / columns) * height);
+            let [column, line] = layout.at(i);
+            button.set_size(layout.cell, height);
+            button.set_position(column * layout.cell, line * height);
         });
-        this._tiles.set_height(Math.ceil(rows.length / columns) * height);
+        this._tiles.set_height(layout.rows * height);
     }
 
-    _visibleRows() { return this._rows.filter(r => r.button.visible); }
-
-    _updateVisibility() {
-        let searching = this._query.length > 0;
-        this._favoritesTitle.visible = this._favoritesBox.visible = this._hasFavorites && !searching;
-        let grid = this.appView === 'grid';
-        this._categoryToggle.visible = grid && !searching;
-        this._categoriesView.visible = !searching && (!grid || this._showCategories);
-        this._categoryToggle.change_style_pseudo_class('checked', this._showCategories);
-        let current = (this._categoryButtons || []).find(c => c.id === this._category);
-        if (!current) return;
-        this._categoryToggle.get_child().get_child_at_index(1).get_first_child().text = current.name;
-        this._categoryToggle.set_accessible_name(`${_("Categories")}: ${current.name}`);
-    }
-
-    _toggleCategories() {
-        this._closeContext();
-        this._showCategories = !this._showCategories;
-        this._updateVisibility();
-        this._layoutTiles();
-        if (!this._showCategories || !Main.wm.desktop_effects_menus) return;
-        this._categoriesView.opacity = 0;
-        this._categoriesView.ease({ opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
-    }
-
-    _select(row, scroll = true) {
-        if (this._selected) this._selected.button.remove_style_pseudo_class('selected');
-        this._selected = row;
+    _drawSelection(scroll = true) {
+        if (this._highlighted) this._highlighted.button.remove_style_pseudo_class('selected');
+        let row = this._highlighted = this.state.selected;
         if (!row) return;
         row.button.add_style_pseudo_class('selected');
         if (!scroll) return;
@@ -605,31 +584,33 @@ class DiolinuxMenu extends Applet.IconApplet {
         else if (box.y2 > adj.value + adj.page_size) adj.set_value(box.y2 - adj.page_size);
     }
 
+    _toggleCategories() {
+        this._closeContext();
+        this.state.toggleCategories();
+        this._drawPanes();
+        this._drawGrid();
+        if (!this.state.panes.categories || !Main.wm.desktop_effects_menus) return;
+        this._categoriesView.opacity = 0;
+        this._categoriesView.ease({ opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+    }
+
     _onKey(event) {
         let key = event.get_key_symbol();
         if (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter) {
-            if (this._selected) this._launch(this._selected.app);
+            if (this.state.selected) this._launch(this.state.selected.app);
             return Clutter.EVENT_STOP;
         }
         if (key === Clutter.KEY_Escape && this._context) {
             this._closeContext();
             return Clutter.EVENT_STOP;
         }
-        if (key === Clutter.KEY_Escape && this._query) {
+        if (key === Clutter.KEY_Escape && this._entry.get_text()) {
             this._entry.set_text('');
             return Clutter.EVENT_STOP;
         }
-        let line = this._tiles ? this._tileColumns : 1;
-        let step = key === Clutter.KEY_Down ? line : key === Clutter.KEY_Up ? -line : 0;
-        // Na grade, as setas laterais andam entre os itens depois de escolhido um.
-        if (this._tiles && this._selected && !this._query)
-            step = step || (key === Clutter.KEY_Right ? 1 : key === Clutter.KEY_Left ? -1 : 0);
-        if (!step) return Clutter.EVENT_PROPAGATE;
-        let rows = this._visibleRows();
-        if (rows.length) {
-            let i = rows.indexOf(this._selected);
-            this._select(rows[Math.max(0, Math.min(rows.length - 1, i < 0 ? 0 : i + step))]);
-        }
+        let direction = { [Clutter.KEY_Up]: 'up', [Clutter.KEY_Down]: 'down', [Clutter.KEY_Left]: 'left', [Clutter.KEY_Right]: 'right' }[key];
+        if (!direction || !this.state.move(direction)) return Clutter.EVENT_PROPAGATE;
+        this._drawSelection();
         return Clutter.EVENT_STOP;
     }
 
@@ -638,10 +619,8 @@ class DiolinuxMenu extends Applet.IconApplet {
         if (open) {
             global.stage.set_key_focus(this._entry);
         } else {
-            this._category = null;
-            this._showCategories = false;
             this._entry.set_text('');
-            this._filter();
+            this._change(() => this.state.reset());
         }
     }
 
@@ -649,6 +628,7 @@ class DiolinuxMenu extends Applet.IconApplet {
 
     on_orientation_changed(orientation) {
         this.menu.destroy();
+        this.state.reset();
         this._buildMenu(orientation);
         this._loadApps();
         this._loadFavorites();
