@@ -29,7 +29,7 @@ anteriores ficam em `~/.local/share/diolinux-theme/backup.json`.
 ## Opções do menu
 
 Clique com o botão direito no ícone do menu → **Configurar**: ícone do menu,
-aplicativos em lista ou grade, ícones simbólicos nas categorias, favoritos por
+aplicativos em lista ou grade (nela, um botão revela as categorias), ícones simbólicos nas categorias, favoritos por
 linha, menu no centro da tela e atalho de teclado.
 
 ## O que há aqui

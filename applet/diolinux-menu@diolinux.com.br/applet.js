@@ -31,7 +31,7 @@ const LIST_HEIGHT = 300;      // da lista, enquanto o usuário não escolhe um t
 const MIN_LIST_HEIGHT = 140;
 const MIN_WIDTH = 520;
 const PADDING = 18;           // o mesmo de .diolinux-menu-main no tema
-const GAP = 12;               // idem, de .diolinux-menu-body
+const GAP = 12;               // idem, de .diolinux-menu-lists
 const SCROLLBAR = 18;
 const CORNER = 26;            // área da alça de redimensionar
 const FAVORITE_ICON = 48;
@@ -237,8 +237,15 @@ class DiolinuxMenu extends Applet.IconApplet {
         main.add(this._favoritesTitle);
         main.add(this._favoritesBox, { x_fill: true });
 
-        let body = this._body = new St.BoxLayout({ style_class: 'diolinux-menu-body' });
-        main.add(body, { expand: true });
+        this._body = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-body' });
+        main.add(this._body, { expand: true });
+        // Na grade as categorias ficam recolhidas; este botão as revela e mostra a atual.
+        this._showCategories = false;
+        this._categoryToggle = makeButton('diolinux-menu-toggle', new St.Icon({ icon_name: 'xsi-open-menu', icon_type: St.IconType.SYMBOLIC, icon_size: 16 }),
+            ' ', { onClick: () => this._toggleCategories() });
+        this._body.add(this._categoryToggle, { x_fill: false, x_align: St.Align.START });
+        let body = new St.BoxLayout({ style_class: 'diolinux-menu-lists' });
+        this._body.add(body, { expand: true, x_fill: true, y_fill: true });
         let scroller = child => {
             let view = new St.ScrollView({ x_fill: true, y_fill: true, style_class: 'vfade' });
             view.set_policy(St.PolicyType.NEVER, St.PolicyType.AUTOMATIC);
@@ -508,7 +515,7 @@ class DiolinuxMenu extends Applet.IconApplet {
             button.get_child().insert_child_at_index(mark, 0);
             button.get_child().child_set(mark, { y_fill: false, y_align: St.Align.MIDDLE });
             this._categoriesBox.add(button, { x_fill: true });
-            return { id, button };
+            return { id, name, button };
         });
         this._filter();
     }
@@ -566,7 +573,24 @@ class DiolinuxMenu extends Applet.IconApplet {
     _updateVisibility() {
         let searching = this._query.length > 0;
         this._favoritesTitle.visible = this._favoritesBox.visible = this._hasFavorites && !searching;
-        this._categoriesView.visible = !searching;
+        let grid = this.appView === 'grid';
+        this._categoryToggle.visible = grid && !searching;
+        this._categoriesView.visible = !searching && (!grid || this._showCategories);
+        this._categoryToggle.change_style_pseudo_class('checked', this._showCategories);
+        let current = (this._categoryButtons || []).find(c => c.id === this._category);
+        if (!current) return;
+        this._categoryToggle.get_child().get_child_at_index(1).get_first_child().text = current.name;
+        this._categoryToggle.set_accessible_name(`${_("Categories")}: ${current.name}`);
+    }
+
+    _toggleCategories() {
+        this._closeContext();
+        this._showCategories = !this._showCategories;
+        this._updateVisibility();
+        this._layoutTiles();
+        if (!this._showCategories || !Main.wm.desktop_effects_menus) return;
+        this._categoriesView.opacity = 0;
+        this._categoriesView.ease({ opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
     }
 
     _select(row, scroll = true) {
@@ -615,6 +639,7 @@ class DiolinuxMenu extends Applet.IconApplet {
             global.stage.set_key_focus(this._entry);
         } else {
             this._category = null;
+            this._showCategories = false;
             this._entry.set_text('');
             this._filter();
         }
