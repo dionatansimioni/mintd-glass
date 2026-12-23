@@ -21,8 +21,8 @@ if "NEST_DIR" not in os.environ:
     sys.exit("execute por meio de tools/nested.sh")
 NEST = pathlib.Path(os.environ["NEST_DIR"])
 SHOTS = pathlib.Path(os.environ.get("SHOT_DIR") or NEST)
-GLASS, MENU = "diolinux-glass@diolinux.com.br", "diolinux-menu@diolinux.com.br"
-ROUNDED = "diolinux-rounded-corners"
+GLASS, MENU = "mintd-glass@diolinux.com.br", "mintd-menu@diolinux.com.br"
+ROUNDED = "mintd-rounded-corners"
 LOG_ERRORS = re.compile(r"JS ERROR|LookingGlass/(error|trace)|CRITICAL|TypeError|already registered|"
                         r"compilation failed|Failed to link|already disposed")
 _failures = []
@@ -83,14 +83,19 @@ def frame(actor):
     return data(f"(f=>[f.x,f.y,f.width,f.height])(({actor}).meta_window.get_frame_rect())")
 
 
-def open_menu():
-    """Abre o menu e deixa o applet em `ap`. O menu toma o teclado e o mouse, e a
-    sessão real só os cede a um Cinnamon aninhado por vez: a trava, comum a todas
-    as sessões, dura até o fim do teste."""
+def take_turn():
+    """Espera a vez de abrir menus. Um menu toma o teclado e o mouse, e a sessão
+    real só os cede a um Cinnamon aninhado por vez: a trava, comum a todas as
+    sessões, dura até o fim do teste."""
     global _turn
     if not _turn:
         _turn = open(NEST.parent / "dmt-menu.lock", "w")
         fcntl.flock(_turn, fcntl.LOCK_EX)
+
+
+def open_menu():
+    """Abre o menu e deixa o applet em `ap`."""
+    take_turn()
     js(f"var ap=imports.ui.main.AppletManager.getRunningInstancesForUuid('{MENU}')[0];1")
     for _ in range(5):
         js("ap.menu.open(false);1")

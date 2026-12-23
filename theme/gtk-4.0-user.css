@@ -1,4 +1,4 @@
-/* Diolinux: vidro nos apps libadwaita, que ignoram temas GTK. As variáveis
+/* MintD Glass: vidro nos apps libadwaita, que ignoram temas GTK. As variáveis
    atendem as versões novas; @define-color, as antigas. */
 @define-color window_bg_color {{glass}};
 @define-color headerbar_bg_color transparent;

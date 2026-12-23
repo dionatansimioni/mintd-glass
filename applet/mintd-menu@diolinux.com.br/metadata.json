@@ -1,0 +1,10 @@
+{
+    "uuid": "mintd-menu@diolinux.com.br",
+    "name": "MintD Menu",
+    "description": "Application menu with search first, a large favorites grid, and list or grid view.",
+    "version": "0.1.0",
+    "cinnamon-version": [
+        "6.8"
+    ],
+    "max-instances": 1
+}

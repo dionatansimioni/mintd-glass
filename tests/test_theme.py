@@ -56,7 +56,7 @@ class Theme(unittest.TestCase):
     def test_no_black_lines(self):
         """Nenhuma borda quase preta nem contorno de 1px do Mint-Y no tema escuro."""
         tmp = self.tmp.name
-        css = (pathlib.Path(tmp) / "themes/Diolinux-Dark/gtk-3.0/gtk.css").read_text()
+        css = (pathlib.Path(tmp) / "themes/MintD-Glass-Dark/gtk-3.0/gtk.css").read_text()
         self.assertNotRegex(css, r"(?i)#(202023|18181b|050506)")
         for png in pathlib.Path(tmp).glob("themes/*/gtk-3.0/assets/*.png"):
             from PIL import Image
@@ -76,7 +76,7 @@ class Theme(unittest.TestCase):
         except (ImportError, ValueError):
             self.skipTest("velocitty ausente")
         tmp = self.tmp.name
-        for variant in palette._read(f"{tmp}/Diolinux.palette").values():
+        for variant in palette._read(f"{tmp}/MintD-Glass.palette").values():
             palette.build_css(variant)
             self.assertEqual(len(palette.terminal_colors(variant)), 16)
 
@@ -90,11 +90,11 @@ class Theme(unittest.TestCase):
         # Uma cópia antiga do tema no sistema não pode trazer o Adwaita de volta.
         extra = tempfile.TemporaryDirectory()
         self.addCleanup(extra.cleanup)
-        old = pathlib.Path(extra.name, "Diolinux")
+        old = pathlib.Path(extra.name, "MintD-Glass")
         old.mkdir()
         (old / "Adwaita").symlink_to("/usr/share/icons/Adwaita")
         theme.set_search_path([f"{tmp}/icons", extra.name, "/usr/share/icons"])
-        theme.set_custom_theme("Diolinux")
+        theme.set_custom_theme("MintD-Glass")
         base = pathlib.Path("/usr/share/icons")
         for folder in ("Mint-Y-Blue/places/48", "Mint-Y/mimetypes/48"):
             wrong = set()
@@ -109,14 +109,14 @@ class Theme(unittest.TestCase):
     def test_small_folders_and_switches(self):
         from PIL import Image, ImageChops
         tmp = self.tmp.name
-        places = pathlib.Path(tmp, "icons/Diolinux/Mint-Y-Blue/places")
+        places = pathlib.Path(tmp, "icons/MintD-Glass/Mint-Y-Blue/places")
         for name in ("folder", "folder-documents", "user-home"):
             big, two = (Image.open(places / d / f"{name}.png").convert("RGBA") for d in ("32", "16@2x"))
             self.assertIsNone(ImageChops.difference(big, two).getbbox(), name)
             self.assertEqual(Image.open(places / "16" / f"{name}.png").size, (16, 16))
-        for theme in ("Diolinux", "Diolinux-Dark"):
+        for theme in ("MintD-Glass", "MintD-Glass-Dark"):
             css = pathlib.Path(tmp, "themes", theme, "gtk-3.0/gtk.css")
-            files = set(re.findall(r'url\("(assets/diolinux-[^"]+)"\)', css.read_text()))
+            files = set(re.findall(r'url\("(assets/mintd-[^"]+)"\)', css.read_text()))
             self.assertEqual(len(files), 10)
             for f in files:
                 self.assertTrue((css.parent / f).exists(), f)
@@ -139,13 +139,13 @@ class Theme(unittest.TestCase):
         from gi.repository import Gtk
         theme = Gtk.IconTheme()
         theme.prepend_search_path(str(pathlib.Path(self.tmp.name) / "icons"))
-        theme.set_custom_theme("Diolinux")
+        theme.set_custom_theme("MintD-Glass")
         find = lambda n: theme.lookup_icon(n, 48, 0).get_filename()
         for n in ("firefox", "libreoffice-writer"):
             if pathlib.Path(f"/usr/share/icons/hicolor/48x48/apps/{n}.png").exists():
                 self.assertIn("/hicolor/", find(n))
         for n in ("org.gnome.Calculator", "mintinstall", "cs-themes"):
-            self.assertIn("icons/Diolinux/apps", find(n))
+            self.assertIn("icons/MintD-Glass/apps", find(n))
         for n in ("folder", "user-trash", "folder-download"):
             self.assertIn("Mint-Y-Blue/places", find(n))
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Instala, alterna e remove o tema Diolinux. Só usa a pasta do usuário,
+"""Instala, alterna e remove o tema MintD Glass. Só usa a pasta do usuário,
 exceto por system, que é opcional.
 
     installer.py install [light|dark]   instala (ou atualiza) e ativa
@@ -10,20 +10,20 @@ exceto por system, que é opcional.
     installer.py has-system             sai com 0 se há arquivos do system
 
 Antes da primeira instalação, as preferências alteradas são salvas em
-~/.local/share/diolinux-theme/backup.json.
+~/.local/share/mintd-glass/backup.json.
 """
-import json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, time
+import functools, json, os, pathlib, re, shutil, struct, subprocess, sys, tempfile, time
 
 from gi.repository import Gio, GLib
 
 ROOT = pathlib.Path(__file__).resolve().parent
 DATA = pathlib.Path(GLib.get_user_data_dir())
 CONFIG = pathlib.Path(GLib.get_user_config_dir())
-STATE = DATA / "diolinux-theme"
+STATE = DATA / "mintd-glass"
 BACKUP = STATE / "backup.json"
-UUID = "diolinux-glass@diolinux.com.br"
-MENU = "diolinux-menu@diolinux.com.br"
-THEMES = {"light": "Diolinux", "dark": "Diolinux-Dark"}
+UUID = "mintd-glass@diolinux.com.br"
+MENU = "mintd-menu@diolinux.com.br"
+THEMES = {"light": "MintD-Glass", "dark": "MintD-Glass-Dark"}
 HOME = pathlib.Path.home()
 GTK3_CSS, GTK4_CSS = CONFIG / "gtk-3.0/gtk.css", CONFIG / "gtk-4.0/gtk.css"
 # Permissão de leitura para os Flatpaks, inclusive os instalados no futuro.
@@ -32,7 +32,12 @@ FLATPAK_PATHS = ["~/.themes:ro", "xdg-config/gtk-3.0:ro", "xdg-config/gtk-4.0:ro
 # Programas abertos como administrador não enxergam a pasta do usuário.
 SYSTEM = pathlib.Path("/usr/local/share")
 COLORS_DIR = pathlib.Path("/usr/share/folder-color-switcher/colors.d")
-MARK = ("/* >>> diolinux-theme */\n", "/* <<< diolinux-theme */\n")
+MARK = ("/* >>> mintd-glass */\n", "/* <<< mintd-glass */\n")
+
+# Até a versão 0.1 o projeto se chamava Diolinux. Ver adopt_old_name().
+OLD_STATE = "diolinux-theme"
+OLD_MARK = ("/* >>> diolinux-theme */\n", "/* <<< diolinux-theme */\n")
+OLD_UUIDS = {"diolinux-glass@diolinux.com.br": UUID, "diolinux-menu@diolinux.com.br": MENU}
 
 CINNAMON, IFACE = "org.cinnamon", "org.cinnamon.desktop.interface"
 # Chaves que o tema altera e que são salvas e restauradas.
@@ -95,10 +100,10 @@ def user_files(build=None):
     # um Flatpak também procura.
     files = {HOME / ".themes" / name: build / "themes" / name for name in THEMES.values()}
     files.update({
-        DATA / "icons/Diolinux": build / "icons/Diolinux",
-        DATA / "velocitty/palettes/Diolinux.palette": build / "Diolinux.palette",
-        DATA / "fonts/diolinux": ROOT / "fonts",
-        DATA / "backgrounds/diolinux": ROOT / "wallpapers",
+        DATA / "icons/MintD-Glass": build / "icons/MintD-Glass",
+        DATA / "velocitty/palettes/MintD-Glass.palette": build / "MintD-Glass.palette",
+        DATA / "fonts/mintd-glass": ROOT / "fonts",
+        DATA / "backgrounds/mintd-glass": ROOT / "wallpapers",
         DATA / "cinnamon/extensions" / UUID: ROOT / "extension" / UUID,
         DATA / "cinnamon/applets" / MENU: ROOT / "applet" / MENU,
     })
@@ -112,12 +117,12 @@ def system_files(build=None):
     """O que os programas de administrador precisam, para todo o sistema."""
     build = pathlib.Path(build or ROOT)
     files = {SYSTEM / "themes" / name: build / "themes" / name for name in THEMES.values()}
-    files.update({SYSTEM / "icons/Diolinux": build / "icons/Diolinux", SYSTEM / "fonts/diolinux": ROOT / "fonts"})
+    files.update({SYSTEM / "icons/MintD-Glass": build / "icons/MintD-Glass", SYSTEM / "fonts/mintd-glass": ROOT / "fonts"})
     # A extensão do Nemo só mostra as cores para temas listados nesta pasta do
     # sistema. Copiamos a lista do Mint-Y, que é de onde vêm as nossas pastas.
     if color_list():
-        files[COLORS_DIR / "Diolinux.json"] = json.dumps(
-            {"styles": [{"name": "Diolinux", "icon-themes": color_list()}]}, indent=2).encode()
+        files[COLORS_DIR / "MintD-Glass.json"] = json.dumps(
+            {"styles": [{"name": "MintD-Glass", "icon-themes": color_list()}]}, indent=2).encode()
     return files
 
 
@@ -168,7 +173,7 @@ class Deployment:
         self.record.write_text(json.dumps(sorted(map(str, paths)), indent=1))
 
     def _delete(self, path):
-        ours = "diolinux" in path.name.lower() and ".." not in path.parts and any(r in path.parents for r in self.roots)
+        ours = any(name in path.name.lower() for name in ("mintd", "diolinux")) and ".." not in path.parts and any(r in path.parents for r in self.roots)
         if not ours:
             print(f"Aviso: {path} não parece ser do tema e foi mantido.", file=sys.stderr)
         elif path.is_symlink() or path.is_file():
@@ -177,18 +182,60 @@ class Deployment:
             shutil.rmtree(path)
 
 
+def adopt_old_name():
+    """Traz para o nome atual uma instalação feita como Diolinux.
+
+    Leva junto o backup das preferências originais, sem o qual a desinstalação
+    restauraria o tema antigo, e as opções do menu e da extensão. Os arquivos
+    antigos saem no próximo deploy ou remove, pelo registro.
+    """
+    old = DATA / OLD_STATE
+    if old.is_dir() and not STATE.exists():
+        old.rename(STATE)
+    for path in (GTK3_CSS, GTK4_CSS):
+        if path.exists() and OLD_MARK[0] in path.read_text():
+            path.write_text(path.read_text().replace(OLD_MARK[0], MARK[0]).replace(OLD_MARK[1], MARK[1]))
+    spices = CONFIG / "cinnamon/spices"
+    for before, now in OLD_UUIDS.items():
+        if (spices / before).is_dir() and not (spices / now).exists():
+            shutil.copytree(spices / before, spices / now)
+            for file in (spices / now).glob(f"{before}.json"):
+                file.rename(file.with_name(f"{now}.json"))
+
+
+def switch_old_xlets():
+    """Troca o menu e a extensão antigos pelos atuais, que já precisam estar no
+    disco: um Cinnamon em execução os carrega na hora."""
+    s = Gio.Settings.new(CINNAMON)
+    for key in ("enabled-applets", "enabled-extensions"):
+        values = s.get_strv(key)
+        renamed = [functools.reduce(lambda v, pair: v.replace(*pair), OLD_UUIDS.items(), v) for v in values]
+        if renamed != values:
+            s.set_strv(key, renamed)
+
+
+def forget_old_options():
+    for uuid in OLD_UUIDS:
+        shutil.rmtree(CONFIG / "cinnamon/spices" / uuid, ignore_errors=True)
+
+
 def user_deployment():
     old = [mo for uuid in (UUID, MENU) for mo in DATA.glob(f"locale/*/LC_MESSAGES/{uuid}.mo")]
-    return Deployment(STATE / "installed.json", [HOME / ".themes", DATA], {*user_files(), *old})
+    renamed = [HOME / ".themes/Diolinux", HOME / ".themes/Diolinux-Dark", DATA / "icons/Diolinux",
+               DATA / "velocitty/palettes/Diolinux.palette", DATA / "fonts/diolinux", DATA / "backgrounds/diolinux",
+               DATA / "cinnamon/extensions/diolinux-glass@diolinux.com.br", DATA / "cinnamon/applets/diolinux-menu@diolinux.com.br",
+               *(mo for uuid in OLD_UUIDS for mo in DATA.glob(f"locale/*/LC_MESSAGES/{uuid}.mo"))]
+    return Deployment(STATE / "installed.json", [HOME / ".themes", DATA], {*user_files(), *old, *renamed})
 
 
 def system_deployment():
-    return Deployment(SYSTEM / "diolinux-theme/installed.json", [SYSTEM, COLORS_DIR],
-                      {*system_files(), COLORS_DIR / "Diolinux.json"})
+    return Deployment(SYSTEM / "mintd-glass/installed.json", [SYSTEM, COLORS_DIR],
+                      {*system_files(), COLORS_DIR / "MintD-Glass.json", COLORS_DIR / "Diolinux.json",
+                       *(SYSTEM / p for p in ("themes/Diolinux", "themes/Diolinux-Dark", "icons/Diolinux", "fonts/diolinux"))})
 
 
 def build_theme(folder):
-    """Gera em `folder`: themes/, icons/, gtk4-<modo>.css e Diolinux.palette."""
+    """Gera em `folder`: themes/, icons/, gtk4-<modo>.css e MintD-Glass.palette."""
     subprocess.run([sys.executable, ROOT / "tools/build-theme.py", folder], check=True, stdout=subprocess.DEVNULL)
 
 
@@ -274,10 +321,10 @@ def set_mode(mode):
     put("org.cinnamon.theme", "name", theme)
     put(IFACE, "gtk-theme", theme)
     put("org.x.apps.portal", "color-scheme", f"prefer-{mode}")
-    put("org.x.velocitty", "palette", "Diolinux")
+    put("org.x.velocitty", "palette", "MintD-Glass")
     put("org.x.velocitty", "color-scheme", mode)
     put("org.cinnamon.desktop.background", "picture-uri",
-        (DATA / f"backgrounds/diolinux/diolinux-{mode}.jpg").as_uri())
+        (DATA / f"backgrounds/mintd-glass/mintd-{mode}.jpg").as_uri())
 
 
 def panel_height():
@@ -326,6 +373,7 @@ def refresh_session():
 
 
 def install(mode):
+    adopt_old_name()
     save_backup()
     with tempfile.TemporaryDirectory() as tmp:
         build_theme(tmp)
@@ -337,26 +385,30 @@ def install(mode):
     set_flatpak_access(True)
     shutil.copy2(__file__, STATE / "installer.py")    # permite alternar e remover depois
 
-    put(IFACE, "icon-theme", "Diolinux")
+    put(IFACE, "icon-theme", "MintD-Glass")
     put(IFACE, "font-name", "Inter Variable 10")
     put("org.cinnamon.desktop.wm.preferences", "titlebar-font", "Inter Variable Semi-Bold 10")
     put("org.nemo.desktop", "font", "Inter Variable 10")
     reload_gtk(THEMES[mode])
     set_mode(mode)
+    switch_old_xlets()
     set_layout()
     s = Gio.Settings.new(CINNAMON)
     s.set_strv("enabled-extensions", [e for e in s.get_strv("enabled-extensions") if e != UUID] + [UUID])
     Gio.Settings.sync()
     refresh_session()
+    forget_old_options()
 
 
 def uninstall():
+    adopt_old_name()
     restore_backup()
     set_user_css(GTK3_CSS, "")
     set_user_css(GTK4_CSS, "")
     set_flatpak_access(False)
     Gio.Settings.sync()
     user_deployment().remove()
+    forget_old_options()
     shutil.rmtree(STATE, ignore_errors=True)
     subprocess.run(["fc-cache", "-f"], check=False)
 
@@ -369,7 +421,7 @@ def install_system(remove=False):
     """
     if remove:
         system_deployment().remove()
-        shutil.rmtree(SYSTEM / "diolinux-theme", ignore_errors=True)
+        shutil.rmtree(SYSTEM / "mintd-glass", ignore_errors=True)
     else:
         with tempfile.TemporaryDirectory() as tmp:
             build_theme(tmp)
@@ -383,7 +435,7 @@ def color_list():
     if not path.exists():
         return []
     icons = next(s for s in json.loads(path.read_text())["styles"] if s["name"] == "Mint-Y")["icon-themes"]
-    return [dict(i, theme="Diolinux") if i["theme"] == "Mint-Y-Blue" else i for i in icons]
+    return [dict(i, theme="MintD-Glass") if i["theme"] == "Mint-Y-Blue" else i for i in icons]
 
 
 def swatch_css():

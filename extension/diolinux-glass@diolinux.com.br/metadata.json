@@ -1,7 +1,0 @@
-{
-    "uuid": "diolinux-glass@diolinux.com.br",
-    "name": "Diolinux Glass",
-    "description": "Blur behind the panel and menus, and rounded corners on every window.",
-    "version": "0.1.0",
-    "cinnamon-version": ["6.8"]
-}

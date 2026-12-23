@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Suíte completa: tema, instalador e extensão em paralelo, e busca de segredos.
+# Suíte completa: tema, instalador, extensão e site em paralelo, e busca de segredos.
 cd "$(dirname "$0")/.."
 out=$(mktemp -d); trap 'rm -rf -- "$out"' EXIT
 python3 tests/test_theme.py >"$out/tema" 2>&1 & a=$!
@@ -17,9 +17,10 @@ python3 tests/test_installer.py >"$out/instalador" 2>&1 & b=$!
   { timeout 50 tools/nested.sh python3 tests/shape_checks.py; a=$?; timeout 40 tools/nested.sh python3 tests/layers_checks.py && exit $a; } & shape=$!
   NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 90 tools/nested.sh python3 tests/dialog_checks.py || rc=1; wait $shape || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
 cjs tests/rules/run.js >"$out/regras" 2>&1 & e=$!
+python3 tests/test_publish.py >"$out/publicacao" 2>&1 & f=$!
 gitleaks detect --no-git --source . --no-banner >"$out/gitleaks" 2>&1 & d=$!
 status=0
-for job in "regras $e" "tema $a" "instalador $b" "extensao $c" "gitleaks $d"; do
+for job in "regras $e" "tema $a" "instalador $b" "extensao $c" "publicacao $f" "gitleaks $d"; do
   read -r name pid <<<"$job"
   if wait "$pid"; then echo "PASSOU  $name"; else status=1; echo "FALHOU  $name"; grep -E "^=|FALHA|Error|FAIL" "$out/$name" || tail -30 "$out/$name"; fi
 done

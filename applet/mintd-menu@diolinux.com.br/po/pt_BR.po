@@ -1,13 +1,19 @@
 msgid ""
 msgstr ""
+"Project-Id-Version: MintD Menu\n"
+"PO-Revision-Date: 2026-12-23 12:00-0300\n"
+"Last-Translator: Diolinux\n"
+"Language-Team: Brazilian Portuguese\n"
 "Language: pt_BR\n"
+"MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 
-msgid "Diolinux Menu"
-msgstr "Menu Diolinux"
+msgid "MintD Menu"
+msgstr "MintD Menu"
 
-msgid "Application menu with search first and a large favorites grid."
-msgstr "Menu de aplicativos com a busca em primeiro lugar e uma grade grande de favoritos."
+msgid "Application menu with search first, a large favorites grid, and list or grid view."
+msgstr "Menu de aplicativos com a busca em primeiro lugar, grade de favoritos e modo lista ou grade."
 
 msgid "Appearance"
 msgstr "Aparência"

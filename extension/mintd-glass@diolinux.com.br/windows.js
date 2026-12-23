@@ -7,7 +7,7 @@ const { RoundedCorners } = Me.imports.effects;
 const { WindowBlur } = Me.imports.blur;
 const { SurfaceWatcher, surfacesOf } = Me.imports.surfaces;
 
-const NAME = 'diolinux-rounded-corners';
+const NAME = 'mintd-rounded-corners';
 const ROUNDED_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG,
                        Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 

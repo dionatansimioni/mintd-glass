@@ -1,9 +1,0 @@
-{
-    "uuid": "diolinux-menu@diolinux.com.br",
-    "name": "Diolinux Menu",
-    "description": "Application menu with search first and a large favorites grid.",
-    "version": "0.1.0",
-    "cinnamon-version": ["6.8"],
-    "icon": "cinnamon-symbolic",
-    "max-instances": 1
-}

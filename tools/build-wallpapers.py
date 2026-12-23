@@ -41,5 +41,5 @@ for name, mode in MODES.items():
     # ruído leve: evita faixas visíveis nos degradês
     noise = Image.merge("RGB", [Image.effect_noise((W, H), 5)] * 3)
     img = ImageChops.add(img, noise, scale=1, offset=-128)
-    img.save(OUT / f"diolinux-{name}.jpg", quality=92)
-    print(OUT / f"diolinux-{name}.jpg")
+    img.save(OUT / f"mintd-{name}.jpg", quality=92)
+    print(OUT / f"mintd-{name}.jpg")

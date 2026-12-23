@@ -18,7 +18,7 @@ const Me = imports.ui.extension.getCurrentExtension();
 const { barAt, reserved } = Me.imports.geometry;
 const { BeforeRedraw } = Me.imports.later;
 
-const MANAGED = 'diolinux-panel';    // no tema: quem desenha a barra é a extensão
+const MANAGED = 'mintd-panel';    // no tema: quem desenha a barra é a extensão
 const DURATION = 260;
 const SIDES = { [PanelLoc.top]: 'top', [PanelLoc.bottom]: 'bottom', [PanelLoc.left]: 'left', [PanelLoc.right]: 'right' };
 
@@ -32,7 +32,7 @@ class PanelBar {
             if (panel.actor.get_parent() === Main.uiGroup) Main.uiGroup.set_child_below_sibling(this.actor, panel.actor);
         });
         this.margin = this._radius = 0;
-        this.actor = new St.Widget({ style_class: 'diolinux-panel-bar', reactive: false });
+        this.actor = new St.Widget({ style_class: 'mintd-panel-bar', reactive: false });
         Main.uiGroup.insert_child_below(this.actor, panel.actor);
         panel.actor.add_style_class_name(MANAGED);
         this._bindings = ['visible', 'opacity'].map(p =>
@@ -63,8 +63,8 @@ class PanelBar {
     // As medidas e as cores vêm do tema (theme/metrics.json e palette.json).
     _readTheme() {
         let node = this.panel.actor.get_theme_node(), margin = this.margin;
-        this.margin = node.get_length('-diolinux-bar-margin');
-        this._radius = node.get_length('-diolinux-bar-radius') / global.ui_scale;    // o CSS multiplica de novo
+        this.margin = node.get_length('-mintd-bar-margin');
+        this._radius = node.get_length('-mintd-bar-radius') / global.ui_scale;    // o CSS multiplica de novo
         if (this.margin !== margin && Meta.is_wayland_compositor()) Main.layoutManager.updateChrome();
     }
 
@@ -121,7 +121,7 @@ class PanelBar {
 
         let mix = (a, b) => Math.round(a + (b - a) * t);
         let css = (a, b, fade = 1) => `rgba(${mix(a.red, b.red)}, ${mix(a.green, b.green)}, ${mix(a.blue, b.blue)}, ${(mix(a.alpha, b.alpha) * fade / 255).toFixed(3)})`;
-        let glass = this._color('-diolinux-bar'), solid = this._color('-diolinux-bar-docked'), line = this._color('-diolinux-bar-edge');
+        let glass = this._color('-mintd-bar'), solid = this._color('-mintd-bar-docked'), line = this._color('-mintd-bar-edge');
         this.actor.set_style(`background-color: ${css(glass, solid)}; border: ${t < 1 ? 1 : 0}px solid ${css(line, line, 1 - t)}; ` +
                              `border-radius: ${Math.round(this._radius * (1 - t))}px;`);
         if (this.actor.get_next_sibling() !== actor) this._restack.queue();

@@ -15,7 +15,7 @@ try:
         var paintId=global.stage.connect('after-paint',()=>{{
             let names=target.get_children().map(c=>c.name);
             seen.frames++; seen.most=Math.max(seen.most,names.length);
-            if(names.indexOf('diolinux-blur')!==0)seen.wrong++;}});1""")
+            if(names.indexOf('mintd-blur')!==0)seen.wrong++;}});1""")
     time.sleep(5)
     js("global.stage.disconnect(paintId);1")
     seen = data("seen")

@@ -17,7 +17,7 @@ const START_MARGIN = 2;
 const EXTRA = 3;
 
 const TextureEffect = GObject.registerClass(
-class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
+class MintDTextureEffect extends Cinnamon.GLSLEffect {
     vfunc_paint_target(...args) {
         let [ok, width, height] = this.get_target_size();
         if (ok && this.last && (width !== this._texW || height !== this._texH || this._dirty)) {
@@ -36,7 +36,7 @@ class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
 
 // Um eixo do desfoque gaussiano; dois em sequência (H e V) formam o blur.
 var BlurPass = GObject.registerClass(
-class DiolinuxBlurPass extends TextureEffect {
+class MintDBlurPass extends TextureEffect {
     _init(horizontal) {
         super._init();
         this._step = this.get_uniform_location('blur_step');
@@ -89,7 +89,7 @@ class DiolinuxBlurPass extends TextureEffect {
 // Último passo do blur: amplia a imagem reduzida até a tela e recorta os cantos.
 // Só ele roda em resolução cheia, e lê um único ponto por pixel.
 var GlassPass = GObject.registerClass(
-class DiolinuxGlassPass extends TextureEffect {
+class MintDGlassPass extends TextureEffect {
     _init() {
         super._init();
         this._map = this.get_uniform_location('glass_map');
@@ -128,7 +128,7 @@ class DiolinuxGlassPass extends TextureEffect {
 
 // Recorta os pixels que estão dentro de `bounds`, mas fora da curva dos cantos. O que está fora de `bounds` (sombra CSD) fica intacto.
 var RoundedCorners = GObject.registerClass(
-class DiolinuxRoundedCorners extends TextureEffect {
+class MintDRoundedCorners extends TextureEffect {
     _init() {
         super._init();
         this._size = this.get_uniform_location('actor_size');

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os temas Diolinux e Diolinux-Dark e os ícones a partir do Mint-Y instalado.
+"""Gera os temas claro e escuro e os ícones a partir do Mint-Y instalado.
 
 O Mint-Y (GPL-3+) cobre todos os widgets; trocamos a cor de destaque e
 acrescentamos as camadas de theme/. Assim o tema acompanha o Mint.
@@ -27,7 +27,7 @@ def recolor(text, accent):
     return text.replace(f"rgba({rgb(MINT_ACCENT)},", f"rgba({rgb(accent)},")
 
 
-# Cinzas do Mint-Y -> tons do Diolinux. As bordas quase pretas viram a borda
+# Cinzas do Mint-Y -> tons do MintD Glass. As bordas quase pretas viram a borda
 # suave da paleta; os fundos ganham o mesmo tom azulado das outras superfícies.
 NEUTRALS = {
     "dark": {"#202023": "border", "#18181b": "border", "#050506": "border", "#080808": "border",
@@ -118,7 +118,7 @@ def add_switches(folder, mode):
     """Grava os desenhos em assets/ e devolve o CSS que aponta para eles."""
     css = {}
     for name in SWITCHES:
-        files = [f"assets/diolinux-{mode}-{name}{suffix}.svg" for suffix in ("", "@2")]
+        files = [f"assets/mintd-{mode}-{name}{suffix}.svg" for suffix in ("", "@2")]
         for scale, file in enumerate(files, 1):
             (folder / file).write_text(switch_svg(PALETTE[mode], name, scale))
         css[f"switch_{name}"] = "-gtk-scaled({})".format(", ".join(f'url("{f}")' for f in files))
@@ -131,7 +131,7 @@ def terminal_palette():
     O fundo é transparente porque o app o pinta em três camadas sobrepostas; o
     vidro vem uma vez só, da janela (theme/gtk-4.0-user.css).
     """
-    out = ["[Palette]", "Name=Diolinux"]
+    out = ["[Palette]", "Name=MintD-Glass"]
     for mode in ("light", "dark"):
         c = PALETTE[mode]
         base = "#%02x%02x%02x00" % tuple(int(v) for v in re.findall(r"\d+", split_alpha(c["glass"])[0]))
@@ -180,7 +180,7 @@ def build_icons(dest):
     hicolor também responde por nomes embutidos no GTK ("folder"), as pastas do
     Mint-Y que não são de apps são ligadas diretamente aqui.
     """
-    out = dest / "Diolinux"
+    out = dest / "MintD-Glass"
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -224,7 +224,7 @@ def build_icons(dest):
             dirs.append(link)
             sections.append(f"[{link}]\n" + "".join(f"{k}={v}\n" for k, v in index[d].items()))
     (out / "index.theme").write_text(
-        "[Icon Theme]\nName=Diolinux\nComment=Ícones originais dos apps com pastas e símbolos do Mint-Y\n"
+        "[Icon Theme]\nName=MintD-Glass\nComment=Ícones originais dos apps com pastas e símbolos do Mint-Y\n"
         "Inherits=hicolor,Mint-Y-Blue,Mint-Y,Adwaita\nDirectories=" + ",".join(dirs) + "\n\n" + "\n".join(sections))
     return out
 
@@ -254,7 +254,7 @@ def build(colors, dest):
                 c = dict(c, **add_switches(f.parent, mode))
         with f.open("a") as fh:
             fh.write("\n" + render((ROOT / "theme" / source).read_text(), c))
-    art = out / "cinnamon/diolinux"
+    art = out / "cinnamon/mintd-glass"
     art.mkdir()
     (art / "panel.svg").write_text(panel_svg(colors))
     # nome: (fundo, largura do indicador de "em execução")
@@ -268,12 +268,12 @@ def build(colors, dest):
     (out / "index.theme").write_text(f"""[Desktop Entry]
 Type=X-GNOME-Metatheme
 Name={colors['name']}
-Comment=Tema Diolinux para Linux Mint, derivado do Mint-Y (GPL-3+)
+Comment=Tema MintD Glass para Linux Mint, derivado do Mint-Y (GPL-3+)
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
 GtkTheme={colors['name']}
-IconTheme=Diolinux
+IconTheme=MintD-Glass
 CursorTheme=Bibata-Modern-Classic
 ButtonLayout=:minimize,maximize,close
 """)
@@ -293,4 +293,4 @@ if __name__ == "__main__":
     print(build_icons(dest / "icons"))
     for mode in PALETTE:    # para o gtk.css do usuário; o instalador troca conforme o modo
         (dest / f"gtk4-{mode}.css").write_text(gtk4_css(mode))
-    (dest / "Diolinux.palette").write_text(terminal_palette())
+    (dest / "MintD-Glass.palette").write_text(terminal_palette())

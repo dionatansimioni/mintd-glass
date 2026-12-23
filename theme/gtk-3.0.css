@@ -1,4 +1,4 @@
-/* Diolinux: camada sobre o Mint-Y para apps GTK3. Marcadores vêm de palette.json.
+/* MintD Glass: camada sobre o Mint-Y para apps GTK3. Marcadores vêm de palette.json.
 
    Regra geral: a janela é vidro; barras e laterais são transparentes e deixam
    esse vidro aparecer; áreas de conteúdo (.view) são opacas, para leitura.
@@ -7,7 +7,7 @@
 
 /* ---- Vidro ---- */
 /* Usada também no gtk.css do usuário (theme/user-gtk-3.0.css). */
-@define-color diolinux_glass {{glass}};
+@define-color mintd_glass {{glass}};
 .background:not(.popup):not(.solid-csd):not(.nemo-desktop-window) { background-color: {{glass}}; color: {{fg}}; }
 .background:not(.popup) headerbar, .background:not(.popup) .titlebar,
 .background:not(.popup) menubar, .background:not(.popup) toolbar,

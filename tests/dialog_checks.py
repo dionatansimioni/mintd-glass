@@ -24,7 +24,7 @@ time.sleep(0.5)
 p = app("--arquivo")
 time.sleep(3.5)
 state = json.loads(js(f"var a={CHILD},s=a.get_children().find(c=>c.toString().includes('MetaSurfaceActor'));"
-                      "JSON.stringify([s.width>global.stage.width-4||s.height>global.stage.height-4,!!s.get_effect('diolinux-rounded-corners')])"))
+                      "JSON.stringify([s.width>global.stage.width-4||s.height>global.stage.height-4,!!s.get_effect('mintd-rounded-corners')])"))
 check("janela maior que a tela não recebe o efeito que a cortaria", state[0] != state[1], state)
 p.terminate()
 
@@ -34,7 +34,7 @@ css = pathlib.Path.home() / ".themes" / theme / "gtk-3.0/gtk.css"
 original = css.read_text()
 p = app("--tema")
 time.sleep(1.5)
-css.write_text(original + "\n@define-color diolinux_probe #010203;\n")
+css.write_text(original + "\n@define-color mintd_probe #010203;\n")
 sys.path.insert(0, str(ROOT))
 import installer
 installer.reload_gtk(theme)
@@ -103,12 +103,12 @@ for side, gap in (("top", "m.y-b.y-b.height"), ("left", "m.x-b.x-b.width")):
     subprocess.run(["gsettings", "set", "org.cinnamon", "panels-enabled", f"['1:0:{side}']"], check=True)
     time.sleep(1.2)
     open_menu()
-    distance = js("var m=ap.menu.actor,b=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar'));" + gap)
+    distance = js("var m=ap.menu.actor,b=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('mintd-panel-bar'));" + gap)
     check(f"painel em outro lado ({side}): menu a 8px da barra", distance == "8", distance)
     js("ap.menu.close(false);1")
 
 # Com outro tema, a extensão não pode deixar margens; na volta, tudo se refaz.
-bar = "(b=>[b.x,b.width])(imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar')))"
+bar = "(b=>[b.x,b.width])(imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('mintd-panel-bar')))"
 for name, expected in (("Mint-Y-Dark", [0, 64]), (theme, [8, 48])):
     subprocess.run(["gsettings", "set", "org.cinnamon.theme", "name", name], check=True)
     time.sleep(1)

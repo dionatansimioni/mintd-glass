@@ -1,4 +1,4 @@
-// Diolinux Glass: ponto de entrada. Liga e desliga cada recurso conforme as
+// MintD Glass: ponto de entrada. Liga e desliga cada recurso conforme as
 // preferências e desfaz tudo em disable().
 
 const Main = imports.ui.main;
@@ -14,7 +14,7 @@ const { WindowOpener } = Me.imports.opening;
 
 let instance = null;
 
-class DiolinuxGlass {
+class MintDGlass {
     constructor(uuid) {
         this._blurs = new Map();   // ator -> BlurBehind
         this._windows = null;
@@ -47,7 +47,7 @@ class DiolinuxGlass {
     _maybeBlur(actor) {
         if (this._blurs.has(actor)) return;
         let hasClass = c => actor.has_style_class_name && actor.has_style_class_name(c);
-        let isPopup = ['menu', 'info-osd', 'osd-window', 'diolinux-panel-bar'].some(hasClass) || actor.name === 'Tooltip';
+        let isPopup = ['menu', 'info-osd', 'osd-window', 'mintd-panel-bar'].some(hasClass) || actor.name === 'Tooltip';
         if (!isPopup) return;
         this._blurs.set(actor, new BlurBehind(actor, this.blurRadius, () => this._docker.hides(actor)));
         actor.connect('destroy', () => {
@@ -94,5 +94,5 @@ class DiolinuxGlass {
 
 let uuid;
 function init(metadata) { uuid = metadata.uuid; }
-function enable() { instance = new DiolinuxGlass(uuid); return instance; }
+function enable() { instance = new MintDGlass(uuid); return instance; }
 function disable() { if (instance) instance.destroy(); instance = null; }

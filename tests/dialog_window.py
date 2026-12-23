@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Janela que abre um diálogo filho e, com --arquivo, um seletor de arquivos.
-Imprime a cor diolinux_probe sempre que o tema é relido."""
+Imprime a cor mintd_probe sempre que o tema é relido."""
 import sys
 import gi
 gi.require_version("Gtk", "3.0")
@@ -11,7 +11,7 @@ win.connect("destroy", Gtk.main_quit)
 
 
 def probe(*_):
-    found, color = win.get_style_context().lookup_color("diolinux_probe")
+    found, color = win.get_style_context().lookup_color("mintd_probe")
     print(color.to_string() if found else "sem cor", flush=True)
 
 

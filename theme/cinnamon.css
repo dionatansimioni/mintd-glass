@@ -1,5 +1,5 @@
-/* Diolinux: camada sobre o Mint-Y para o Cinnamon. marcadores vêm de palette.json.
-   O blur é feito pela extensão Diolinux Glass; sem ela, resta a translucidez. */
+/* MintD Glass: camada sobre o Mint-Y para o Cinnamon. marcadores vêm de palette.json.
+   O blur é feito pela extensão MintD Glass; sem ela, resta a translucidez. */
 
 stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{fg}}; }
 
@@ -9,11 +9,11 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
    desconta a margem CSS da posição, e assim a área reservada fica correta. */
 .panel-top, .panel-bottom, .panel-left, .panel-right {
   color: {{fg}}; background-color: transparent; border: none; box-shadow: none; padding: 0 {{panel_margin}}px;
-  border-image: url("diolinux/panel.svg") {{panel_slice}} {{panel_slice}} {{panel_slice}} {{panel_slice}};
-  -diolinux-bar: {{glass}}; -diolinux-bar-docked: {{surface}}; -diolinux-bar-edge: {{glass_edge}};
-  -diolinux-bar-margin: {{panel_margin}}px; -diolinux-bar-radius: {{panel_radius}}px; }
+  border-image: url("mintd-glass/panel.svg") {{panel_slice}} {{panel_slice}} {{panel_slice}} {{panel_slice}};
+  -mintd-bar: {{glass}}; -mintd-bar-docked: {{surface}}; -mintd-bar-edge: {{glass_edge}};
+  -mintd-bar-margin: {{panel_margin}}px; -mintd-bar-radius: {{panel_radius}}px; }
 /* Com a extensão, quem desenha a barra é ela, para poder animá-la. */
-.panel-top.diolinux-panel, .panel-bottom.diolinux-panel, .panel-left.diolinux-panel, .panel-right.diolinux-panel { border-image: none; }
+.panel-top.mintd-panel, .panel-bottom.mintd-panel, .panel-left.mintd-panel, .panel-right.mintd-panel { border-image: none; }
 .panelLeft:ltr, .panelRight:ltr { padding-left: 6px; padding-right: 6px; }
 
 .applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: {{panel_item}}px 1px; transition-duration: 150; }
@@ -29,16 +29,16 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
    é um SVG com recuo, em vez de background-color. */
 .grouped-window-list-item-box, .window-list-item-box, .launcher {
   color: {{fg}}; border: none; background-color: transparent; transition-duration: 150;
-  border-image: url("diolinux/item.svg") 24 11 24 11; }
+  border-image: url("mintd-glass/item.svg") 24 11 24 11; }
 .grouped-window-list-item-box.top, .grouped-window-list-item-box.bottom,
 .window-list-item-box.top, .window-list-item-box.bottom { border: none; }
 .grouped-window-list-item-box:active, .grouped-window-list-item-box:checked,
 .window-list-item-box:active, .window-list-item-box:checked {
-  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-running.svg") 24 11 24 11; }
+  color: {{fg}}; background-color: transparent; border-image: url("mintd-glass/item-running.svg") 24 11 24 11; }
 .grouped-window-list-item-box:hover, .window-list-item-box:hover, .launcher:hover {
-  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-hover.svg") 24 11 24 11; }
+  color: {{fg}}; background-color: transparent; border-image: url("mintd-glass/item-hover.svg") 24 11 24 11; }
 .grouped-window-list-item-box:focus, .window-list-item-box:focus {
-  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-focus.svg") 24 11 24 11; }
+  color: {{fg}}; background-color: transparent; border-image: url("mintd-glass/item-focus.svg") 24 11 24 11; }
 
 /* ---- Menus ---- */
 .menu, .menu-top, .menu-bottom, .menu-left, .menu-right {
@@ -77,56 +77,56 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 #menu-search-entry:focus, #appmenu-search-entry:focus, .run-dialog-entry:focus { border: 1px solid {{highlight}}; color: {{fg}}; background-color: {{field}}; }
 #menu-search-entry StLabel.hint-text, #appmenu-search-entry StLabel.hint-text { color: {{fg_dim}}; }
 
-/* ---- Diolinux Menu ---- */
-.diolinux-menu .popup-menu-content { padding: 0; }
-.diolinux-menu-main { padding: 18px; spacing: 10px; }
-.diolinux-menu-search-icon { icon-size: 16px; color: {{fg_dim}}; padding-right: 8px; }
-.diolinux-menu-title { font-weight: 700; font-size: 0.95em; color: {{fg_dim}}; padding: 6px 8px 0 8px; }
-.diolinux-menu-favorite { border-radius: 14px; padding: 10px 4px; transition-duration: 120; }
-.diolinux-menu-favorite-box { spacing: 7px; }
-.diolinux-menu-favorite-label { color: {{fg}}; font-size: 0.92em; text-align: center; max-width: 92px; }
-.diolinux-menu-favorite:hover, .diolinux-menu-favorite:focus { background-color: {{hover}}; }
-.diolinux-menu-favorite:active { background-color: {{pressed}}; }
-.diolinux-menu-lists { spacing: 12px; }
-.diolinux-menu-toggle { border-radius: 10px; padding: 6px 12px; color: {{fg}}; font-weight: 700; transition-duration: 100; }
-.diolinux-menu-toggle-box { spacing: 9px; }
-.diolinux-menu-toggle:hover, .diolinux-menu-toggle:focus { background-color: {{hover}}; }
-.diolinux-menu-toggle:active, .diolinux-menu-toggle:checked { background-color: {{pressed}}; }
-.diolinux-menu-body { spacing: 6px; border-top: 1px solid {{border}}; padding-top: 10px; }
-.diolinux-menu-categories { spacing: 1px; width: 196px; }
-.diolinux-menu-category { border-radius: 10px; padding: 7px 10px 7px 4px; color: {{fg}}; transition-duration: 100; }
-.diolinux-menu-category-box { spacing: 9px; }
-.diolinux-menu-category:hover, .diolinux-menu-category:focus { background-color: {{hover}}; }
+/* ---- MintD Menu ---- */
+.mintd-menu .popup-menu-content { padding: 0; }
+.mintd-menu-main { padding: 18px; spacing: 10px; }
+.mintd-menu-search-icon { icon-size: 16px; color: {{fg_dim}}; padding-right: 8px; }
+.mintd-menu-title { font-weight: 700; font-size: 0.95em; color: {{fg_dim}}; padding: 6px 8px 0 8px; }
+.mintd-menu-favorite { border-radius: 14px; padding: 10px 4px; transition-duration: 120; }
+.mintd-menu-favorite-box { spacing: 7px; }
+.mintd-menu-favorite-label { color: {{fg}}; font-size: 0.92em; text-align: center; max-width: 92px; }
+.mintd-menu-favorite:hover, .mintd-menu-favorite:focus { background-color: {{hover}}; }
+.mintd-menu-favorite:active { background-color: {{pressed}}; }
+.mintd-menu-lists { spacing: 12px; }
+.mintd-menu-toggle { border-radius: 10px; padding: 6px 12px; color: {{fg}}; font-weight: 700; transition-duration: 100; }
+.mintd-menu-toggle-box { spacing: 9px; }
+.mintd-menu-toggle:hover, .mintd-menu-toggle:focus { background-color: {{hover}}; }
+.mintd-menu-toggle:active, .mintd-menu-toggle:checked { background-color: {{pressed}}; }
+.mintd-menu-body { spacing: 6px; border-top: 1px solid {{border}}; padding-top: 10px; }
+.mintd-menu-categories { spacing: 1px; width: 196px; }
+.mintd-menu-category { border-radius: 10px; padding: 7px 10px 7px 4px; color: {{fg}}; transition-duration: 100; }
+.mintd-menu-category-box { spacing: 9px; }
+.mintd-menu-category:hover, .mintd-menu-category:focus { background-color: {{hover}}; }
 /* Categoria ativa: o mesmo realce dos outros itens, com uma marca de cor. */
-.diolinux-menu-category:checked { background-color: {{pressed}}; font-weight: 700; }
-.diolinux-menu-category-mark { width: 3px; height: 16px; border-radius: 2px; background-color: transparent; }
-.diolinux-menu-category:checked .diolinux-menu-category-mark { background-color: {{highlight}}; }
-.diolinux-menu-apps { spacing: 1px; padding-right: 8px; }
-.diolinux-menu-app { border-radius: 10px; padding: 6px 10px; color: {{fg}}; }
-.diolinux-menu-app-box { spacing: 11px; }
-.diolinux-menu-app:hover, .diolinux-menu-app:focus, .diolinux-menu-app:selected { background-color: {{hover}}; }
-.diolinux-menu-app:active { background-color: {{pressed}}; }
-.diolinux-menu-tile { border-radius: 14px; padding: 9px 4px; color: {{fg}}; }
-.diolinux-menu-tile-box { spacing: 6px; }
-.diolinux-menu-tile-label { font-size: 0.88em; text-align: center; max-width: 86px; }
-.diolinux-menu-tile:hover, .diolinux-menu-tile:focus, .diolinux-menu-tile:selected { background-color: {{hover}}; }
-.diolinux-menu-tile:active { background-color: {{pressed}}; }
-.diolinux-menu-description { font-size: 0.85em; color: {{fg_dim}}; }
-.diolinux-menu-footer { spacing: 8px; border-top: 1px solid {{border}}; padding: 12px 6px 0 6px; }
+.mintd-menu-category:checked { background-color: {{pressed}}; font-weight: 700; }
+.mintd-menu-category-mark { width: 3px; height: 16px; border-radius: 2px; background-color: transparent; }
+.mintd-menu-category:checked .mintd-menu-category-mark { background-color: {{highlight}}; }
+.mintd-menu-apps { spacing: 1px; padding-right: 8px; }
+.mintd-menu-app { border-radius: 10px; padding: 6px 10px; color: {{fg}}; }
+.mintd-menu-app-box { spacing: 11px; }
+.mintd-menu-app:hover, .mintd-menu-app:focus, .mintd-menu-app:selected { background-color: {{hover}}; }
+.mintd-menu-app:active { background-color: {{pressed}}; }
+.mintd-menu-tile { border-radius: 14px; padding: 9px 4px; color: {{fg}}; }
+.mintd-menu-tile-box { spacing: 6px; }
+.mintd-menu-tile-label { font-size: 0.88em; text-align: center; max-width: 86px; }
+.mintd-menu-tile:hover, .mintd-menu-tile:focus, .mintd-menu-tile:selected { background-color: {{hover}}; }
+.mintd-menu-tile:active { background-color: {{pressed}}; }
+.mintd-menu-description { font-size: 0.85em; color: {{fg_dim}}; }
+.mintd-menu-footer { spacing: 8px; border-top: 1px solid {{border}}; padding: 12px 6px 0 6px; }
 /* Cartão sobre o próprio menu: sólido, pois o blur só alcança as janelas. */
-.diolinux-menu-context { background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 14px; padding: 6px;
+.mintd-menu-context { background-color: {{overlay}}; border: 1px solid {{glass_edge}}; border-radius: 14px; padding: 6px;
   box-shadow: 0 4px 18px 0 {{shadow}}; }
-.diolinux-menu-grip { color: {{fg_dim}}; margin: 7px; }
-.diolinux-menu .user-avatar { border-radius: 99px; }
-.diolinux-menu-user { font-weight: 700; border-radius: 99px; padding: 4px 14px 4px 4px; color: {{fg}}; transition-duration: 120; }
-.diolinux-menu-user:hover, .diolinux-menu-user:focus { background-color: {{hover}}; }
-.diolinux-menu-user:active { background-color: {{pressed}}; }
-.diolinux-menu-user-box { spacing: 8px; }
-.diolinux-menu-hint { color: {{fg_dim}}; padding: 9px 6px 0 0; }
-.diolinux-menu-action { border-radius: 99px; padding: 9px; background-color: {{hover}}; color: {{fg}}; transition-duration: 120; }
-.diolinux-menu-action:hover, .diolinux-menu-action:focus { background-color: {{pressed}}; }
-.diolinux-menu-power { background-color: #c01c28; color: #ffffff; }
-.diolinux-menu-power:hover, .diolinux-menu-power:focus { background-color: #d61f2d; color: #ffffff; }
+.mintd-menu-grip { color: {{fg_dim}}; margin: 7px; }
+.mintd-menu .user-avatar { border-radius: 99px; }
+.mintd-menu-user { font-weight: 700; border-radius: 99px; padding: 4px 14px 4px 4px; color: {{fg}}; transition-duration: 120; }
+.mintd-menu-user:hover, .mintd-menu-user:focus { background-color: {{hover}}; }
+.mintd-menu-user:active { background-color: {{pressed}}; }
+.mintd-menu-user-box { spacing: 8px; }
+.mintd-menu-hint { color: {{fg_dim}}; padding: 9px 6px 0 0; }
+.mintd-menu-action { border-radius: 99px; padding: 9px; background-color: {{hover}}; color: {{fg}}; transition-duration: 120; }
+.mintd-menu-action:hover, .mintd-menu-action:focus { background-color: {{pressed}}; }
+.mintd-menu-power { background-color: #c01c28; color: #ffffff; }
+.mintd-menu-power:hover, .mintd-menu-power:focus { background-color: #d61f2d; color: #ffffff; }
 
 /* ---- Avisos, dicas, OSD e alternador ---- */
 #Tooltip { color: {{fg}}; background-color: {{tooltip}}; border: 1px solid {{glass_edge}}; border-radius: 9px; padding: 6px 11px; }

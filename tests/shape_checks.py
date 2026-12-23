@@ -15,7 +15,7 @@ try:
        f"popup.add_child(imports.misc.windowUtils.createWindowClone(({FIND}).meta_window,200,200,false,false)[0].actor);"
        "imports.ui.main.uiGroup.add_actor(popup);1")
     time.sleep(0.5)
-    thumb = "(function find(a){return a.get_effect('diolinux-thumbnail')||a.get_children().map(find).find(e=>e)||null})(popup)"
+    thumb = "(function find(a){return a.get_effect('mintd-thumbnail')||a.get_children().map(find).find(e=>e)||null})(popup)"
     radius = lambda effect: js(f"var e={effect};e&&e.enabled&&e.last?Math.round(e.last.radius*10)/10:'reta'")
     main = f"{surface(FIND)}.get_effect('{ROUNDED}')"
     ratio = float(js(f"{thumb}.last.width/({FIND}).meta_window.get_buffer_rect().width"))

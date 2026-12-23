@@ -1,8 +1,8 @@
-/* Diolinux: precisa ficar no gtk.css do usuário, pois a extensão de cores de
+/* MintD Glass: precisa ficar no gtk.css do usuário, pois a extensão de cores de
    pastas do Nemo usa prioridade maior que a de qualquer tema. */
 .folder-color-switcher-button { border-radius: 999px; border-width: 2px; min-width: 18px; min-height: 18px; }
 .folder-color-switcher-button:hover { border-color: alpha(currentColor, 0.65); }
 .folder-color-switcher-restore { border-radius: 999px; }
 /* O GTK embute nos diálogos de mensagem uma barra opaca que vence qualquer
    tema; só este arquivo tem prioridade para devolver a ela a cor da janela. */
-messagedialog > headerbar.titlebar { background-color: @diolinux_glass; }
+messagedialog > headerbar.titlebar { background-color: @mintd_glass; }

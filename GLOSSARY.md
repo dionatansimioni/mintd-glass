@@ -28,7 +28,7 @@ do usuário. É **reta** quando o raio é zero.
 **Superfície**: cada imagem que um app entrega para uma janela. Uma janela pode
 ter várias.
 
-**Estado do menu**: o que o Diolinux Menu mostra e o que está selecionado, sem
+**Estado do menu**: o que o MintD Menu mostra e o que está selecionado, sem
 depender de como é desenhado.
 
 **Medidas**: tamanhos fixos do painel, em `theme/metrics.json`. As cores ficam na

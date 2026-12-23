@@ -1,7 +1,7 @@
 {
   "light": {
     "base": "Mint-Y-Blue",
-    "name": "Diolinux",
+    "name": "MintD-Glass",
     "accent": "#2b78c9",
     "on_accent": "#ffffff",
     "highlight": "#2b78c9",
@@ -33,7 +33,7 @@
   },
   "dark": {
     "base": "Mint-Y-Dark-Blue",
-    "name": "Diolinux-Dark",
+    "name": "MintD-Glass-Dark",
     "accent": "#2b78c9",
     "on_accent": "#ffffff",
     "highlight": "#6cb2ee",

@@ -1,0 +1,9 @@
+{
+    "uuid": "mintd-glass@diolinux.com.br",
+    "name": "MintD Glass",
+    "description": "Real-time blur (frosted glass) behind the panel, menus and translucent windows, plus rounded corners on every window.",
+    "version": "0.1.0",
+    "cinnamon-version": [
+        "6.8"
+    ]
+}

@@ -14,9 +14,9 @@ try:
         check(f"{mode}: um só efeito por janela", js(f"var n={window('nemo')}.get_children();n.length==2&&n[1].get_effects().length==1") == "true")
         check(f"{mode}: um só blur no painel", js(
             "var k=imports.ui.main.uiGroup.get_children(),p=imports.ui.main.getPanels().find(p=>p),i=k.indexOf(p.actor),"
-            "bars=k.filter(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar'));"
-            "bars.length==1&&k[i-1]==bars[0]&&k[i-2].name=='diolinux-blur'&&"
-            "k.filter(a=>a.name=='diolinux-blur'&&a.y==bars[0].y&&a.width==bars[0].width).length==1") == "true")
+            "bars=k.filter(a=>a.has_style_class_name&&a.has_style_class_name('mintd-panel-bar'));"
+            "bars.length==1&&k[i-1]==bars[0]&&k[i-2].name=='mintd-blur'&&"
+            "k.filter(a=>a.name=='mintd-blur'&&a.y==bars[0].y&&a.width==bars[0].width).length==1") == "true")
         check(f"{mode}: menu ativo", js(f"imports.ui.main.AppletManager.getRunningInstancesForUuid('{MENU}').length") == "1")
 finally:
     subprocess.run(["nemo", "-q"], stderr=subprocess.DEVNULL)

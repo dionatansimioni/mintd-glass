@@ -1,4 +1,4 @@
-// Diolinux Menu: busca no topo, favoritos em grade, categorias e aplicativos.
+// MintD Menu: busca no topo, favoritos em grade, categorias e aplicativos.
 // Os textos usam _() com frases que o Cinnamon já traduz.
 
 const AccountsService = imports.gi.AccountsService;
@@ -94,7 +94,7 @@ function makeButton(styleClass, icon, text, { vertical = false, onClick, onSecon
         return label;
     };
     if (text) button.textLabel = addLabel(text, `${styleClass}-label`);
-    if (description) addLabel(description, 'diolinux-menu-description');
+    if (description) addLabel(description, 'mintd-menu-description');
     if (text) box.add(labels, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.MIDDLE });
     button.set_child(box);
     button.set_accessible_name(text || '');
@@ -134,7 +134,7 @@ class Resizer extends Applet.PopupResizeHandler {
     _in_right_resize_zone(x, y) { return this._corner().right && (super._in_right_resize_zone(x, y) || this._inCorner(x, y)); }
 }
 
-class DiolinuxMenu extends Applet.IconApplet {
+class MintDMenu extends Applet.IconApplet {
     constructor(metadata, orientation, panelHeight, instanceId) {
         super(orientation, panelHeight, instanceId);
         this.setAllowedLayout(Applet.AllowedLayout.BOTH);
@@ -191,7 +191,7 @@ class DiolinuxMenu extends Applet.IconApplet {
 
     _buildMenu(orientation) {
         this.menu = new Applet.AppletPopupMenu(this, orientation);
-        this.menu.setCustomStyleClass('diolinux-menu');
+        this.menu.setCustomStyleClass('mintd-menu');
         this.menuManager.addMenu(this.menu);
         this.menu.connect('open-state-changed', (menu, open) => this._onToggled(open));
         // O tamanho precisa estar certo antes de o Cinnamon calcular a posição.
@@ -212,9 +212,9 @@ class DiolinuxMenu extends Applet.IconApplet {
         // Camadas: o conteúdo, a alça e, por cima, o menu de contexto.
         let stack = new St.Widget({ layout_manager: new Clutter.BinLayout() });
         this.menu.addActor(stack);
-        let main = this._main = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-main' });
+        let main = this._main = new St.BoxLayout({ vertical: true, style_class: 'mintd-menu-main' });
         stack.add_child(main);
-        this._grip = new St.DrawingArea({ style_class: 'diolinux-menu-grip', reactive: false, x_expand: true, y_expand: true,
+        this._grip = new St.DrawingArea({ style_class: 'mintd-menu-grip', reactive: false, x_expand: true, y_expand: true,
                                           width: 14 * global.ui_scale, height: 14 * global.ui_scale });
         this._grip.connect('repaint', () => this._drawGrip());
         stack.add_child(this._grip);
@@ -226,23 +226,23 @@ class DiolinuxMenu extends Applet.IconApplet {
                                     (w, h) => this._onResized(w, h), () => main.width, () => main.height);
 
         this._entry = new St.Entry({ name: 'menu-search-entry', hint_text: _("Search"), track_hover: true, can_focus: true });
-        this._entry.set_primary_icon(new St.Icon({ icon_name: 'xsi-search', icon_type: St.IconType.SYMBOLIC, style_class: 'diolinux-menu-search-icon' }));
+        this._entry.set_primary_icon(new St.Icon({ icon_name: 'xsi-search', icon_type: St.IconType.SYMBOLIC, style_class: 'mintd-menu-search-icon' }));
         this._entry.clutter_text.connect('text-changed', () => this._change(() => this.state.search(this._entry.get_text())));
         this._entry.clutter_text.connect('key-press-event', (a, event) => this._onKey(event));
         main.add(this._entry, { x_fill: true });
 
-        this._favoritesTitle = new St.Label({ text: _("Favorites"), style_class: 'diolinux-menu-title' });
-        this._favoritesBox = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-favorites' });
+        this._favoritesTitle = new St.Label({ text: _("Favorites"), style_class: 'mintd-menu-title' });
+        this._favoritesBox = new St.BoxLayout({ vertical: true, style_class: 'mintd-menu-favorites' });
         main.add(this._favoritesTitle);
         main.add(this._favoritesBox, { x_fill: true });
 
-        this._body = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-body' });
+        this._body = new St.BoxLayout({ vertical: true, style_class: 'mintd-menu-body' });
         main.add(this._body, { expand: true });
         // Na grade as categorias ficam recolhidas; este botão as revela e mostra a atual.
-        this._categoryToggle = makeButton('diolinux-menu-toggle', new St.Icon({ icon_name: 'xsi-open-menu', icon_type: St.IconType.SYMBOLIC, icon_size: 16 }),
+        this._categoryToggle = makeButton('mintd-menu-toggle', new St.Icon({ icon_name: 'xsi-open-menu', icon_type: St.IconType.SYMBOLIC, icon_size: 16 }),
             ' ', { onClick: () => this._toggleCategories() });
         this._body.add(this._categoryToggle, { x_fill: false, x_align: St.Align.START });
-        let body = this._lists = new St.BoxLayout({ style_class: 'diolinux-menu-lists' });
+        let body = this._lists = new St.BoxLayout({ style_class: 'mintd-menu-lists' });
         this._body.add(body, { expand: true, x_fill: true, y_fill: true });
         let scroller = child => {
             let view = new St.ScrollView({ x_fill: true, y_fill: true, style_class: 'vfade' });
@@ -251,14 +251,14 @@ class DiolinuxMenu extends Applet.IconApplet {
             view.add_actor(child);
             return view;
         };
-        this._categoriesBox = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-categories' });
+        this._categoriesBox = new St.BoxLayout({ vertical: true, style_class: 'mintd-menu-categories' });
         this._categoriesView = scroller(this._categoriesBox);
         body.add(this._categoriesView, { y_fill: true });
-        this._appsBox = new St.BoxLayout({ vertical: true, style_class: 'diolinux-menu-apps' });
+        this._appsBox = new St.BoxLayout({ vertical: true, style_class: 'mintd-menu-apps' });
         this._appsView = scroller(this._appsBox);
         body.add(this._appsView, { expand: true, x_fill: true, y_fill: true });
 
-        let footer = new St.BoxLayout({ style_class: 'diolinux-menu-footer' });
+        let footer = new St.BoxLayout({ style_class: 'mintd-menu-footer' });
         main.add(footer, { x_fill: true });
         let user = AccountsService.UserManager.get_default().get_user(GLib.get_user_name());
         let avatar = new UserWidget.Avatar(user, { iconSize: 32 });
@@ -267,10 +267,10 @@ class DiolinuxMenu extends Applet.IconApplet {
         avatar.connect('destroy', () => ids.forEach(id => user.disconnect(id)));
         refresh();
         let userName = GLib.get_real_name() === 'Unknown' ? GLib.get_user_name() : GLib.get_real_name();
-        let userBox = new St.BoxLayout({ style_class: 'diolinux-menu-user-box' });
+        let userBox = new St.BoxLayout({ style_class: 'mintd-menu-user-box' });
         userBox.add(avatar, { y_fill: false, y_align: St.Align.MIDDLE });
         userBox.add(new St.Label({ text: userName }), { y_fill: false, y_align: St.Align.MIDDLE });
-        this._userButton = new St.Button({ style_class: 'diolinux-menu-user', reactive: true, can_focus: true, track_hover: true, child: userBox });
+        this._userButton = new St.Button({ style_class: 'mintd-menu-user', reactive: true, can_focus: true, track_hover: true, child: userBox });
         let usersTitle = GLib.dgettext('mintsysadm', 'Users');
         this._userButton.set_accessible_name(`${userName}, ${usersTitle}`);
         this._userButton.connect('clicked', () => { this.menu.close(); openUsers(); });
@@ -281,16 +281,16 @@ class DiolinuxMenu extends Applet.IconApplet {
             ['xsi-applications-system-symbolic', _("System Settings"), () => Util.spawnCommandLine('cinnamon-settings'), ''],
             ['xsi-lock-screen', _("Lock Screen"), () => Main.screensaverController.lockScreen(true), ''],
             ['xsi-log-out', _("Log Out"), () => this._session.LogoutRemote(0), ''],
-            ['xsi-shutdown', _("Shut Down"), () => this._session.ShutdownRemote(), ' diolinux-menu-power'],
+            ['xsi-shutdown', _("Shut Down"), () => this._session.ShutdownRemote(), ' mintd-menu-power'],
         ]) {
-            let button = new St.Button({ style_class: 'diolinux-menu-action' + extra, reactive: true, can_focus: true, track_hover: true,
+            let button = new St.Button({ style_class: 'mintd-menu-action' + extra, reactive: true, can_focus: true, track_hover: true,
                                          child: new St.Icon({ icon_name: icon, icon_type: St.IconType.SYMBOLIC, icon_size: 16 }) });
             button.set_accessible_name(name);
             button.connect('clicked', () => { this.menu.close(); action(); });
             button.connect('notify::hover', () => { this._hint.text = button.hover ? name : ''; });
             footer.add(button, { y_fill: false, y_align: St.Align.MIDDLE });
         }
-        this._hint = new St.Label({ text: '', style_class: 'diolinux-menu-hint' });
+        this._hint = new St.Label({ text: '', style_class: 'mintd-menu-hint' });
         footer.insert_child_at_index(this._hint, 2);
     }
 
@@ -371,7 +371,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         if (again) return;
 
         let menu = new PopupMenu.PopupMenuSection();
-        menu.actor.set_style_class_name('diolinux-menu-context');
+        menu.actor.set_style_class_name('mintd-menu-context');
         menu.actor.reactive = true;
         menu.actor.connect('button-press-event', () => Clutter.EVENT_STOP);
         let add = (icon, label, action, keepOpen = false) => {
@@ -467,7 +467,7 @@ class DiolinuxMenu extends Applet.IconApplet {
                 row = new St.BoxLayout();
                 this._favoritesBox.add(row);
             }
-            let button = makeButton('diolinux-menu-favorite', app.create_icon_texture(FAVORITE_ICON), app.get_name(), {
+            let button = makeButton('mintd-menu-favorite', app.create_icon_texture(FAVORITE_ICON), app.get_name(), {
                 vertical: true, onClick: () => this._launch(app), onSecondary: source => this._openContext(app, source) });
             new Tooltips.Tooltip(button, app.get_name());    // o nome pode estar cortado
             row.add(button);
@@ -489,7 +489,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         this._tiles = grid ? new St.Widget({ layout_manager: new Clutter.FixedLayout(), min_width: 0, natural_width: 0 }) : null;
         if (grid) this._appsBox.add(this._tiles, { x_fill: true });
         this._rows = apps.map(({ app, categories: cats }) => {
-            let button = makeButton(grid ? 'diolinux-menu-tile' : 'diolinux-menu-app', app.create_icon_texture(grid ? TILE_ICON : APP_ICON), app.get_name(), {
+            let button = makeButton(grid ? 'mintd-menu-tile' : 'mintd-menu-app', app.create_icon_texture(grid ? TILE_ICON : APP_ICON), app.get_name(), {
                 vertical: grid, description: grid ? null : app.get_description(),
                 onClick: () => this._launch(app), onSecondary: source => this._openContext(app, source) });
             if (grid) {
@@ -509,8 +509,8 @@ class DiolinuxMenu extends Applet.IconApplet {
             let image = icon && this.symbolicCategories ? new St.Icon({ icon_name: symbolicIcon(icon), icon_type: St.IconType.SYMBOLIC, icon_size: 18 })
                              : icon ? new St.Icon({ gicon: icon, icon_size: 18 })
                              : new St.Icon({ icon_name: 'xsi-view-app-grid', icon_type: St.IconType.SYMBOLIC, icon_size: 18 });
-            let button = makeButton('diolinux-menu-category', image, name, { onClick: () => this._change(() => this.state.choose(id)) });
-            let mark = new St.Widget({ style_class: 'diolinux-menu-category-mark' });
+            let button = makeButton('mintd-menu-category', image, name, { onClick: () => this._change(() => this.state.choose(id)) });
+            let mark = new St.Widget({ style_class: 'mintd-menu-category-mark' });
             button.get_child().insert_child_at_index(mark, 0);
             button.get_child().child_set(mark, { y_fill: false, y_align: St.Align.MIDDLE });
             this._categoriesBox.add(button, { x_fill: true });
@@ -639,5 +639,5 @@ class DiolinuxMenu extends Applet.IconApplet {
 }
 
 function main(metadata, orientation, panelHeight, instanceId) {
-    return new DiolinuxMenu(metadata, orientation, panelHeight, instanceId);
+    return new MintDMenu(metadata, orientation, panelHeight, instanceId);
 }

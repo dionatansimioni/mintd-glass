@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o tema Diolinux para o usuário atual.
+# Instala o tema MintD Glass para o usuário atual.
 #
 #   ./install.sh [light|dark] [--no-root]    instala ou atualiza (padrão: dark)
 #   ./install.sh --mode light|dark           alterna claro/escuro

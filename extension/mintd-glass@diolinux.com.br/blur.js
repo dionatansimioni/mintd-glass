@@ -25,7 +25,7 @@ function reductionFor(actor) {
 class BlurSurface {
     // source: ator que cobre o palco e será reduzido e desfocado
     constructor(source, radius) {
-        this.frame = new Clutter.Actor({ name: 'diolinux-blur', clip_to_allocation: true, reactive: false });
+        this.frame = new Clutter.Actor({ name: 'mintd-blur', clip_to_allocation: true, reactive: false });
 
         this._reduced = new Clutter.Actor({ clip_to_allocation: true });
         this._passes = [new BlurPass(true), new BlurPass(false)];

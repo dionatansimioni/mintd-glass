@@ -4,7 +4,7 @@ const Main = imports.ui.main;
 const Me = imports.ui.extension.getCurrentExtension();
 const { RoundedCorners } = Me.imports.effects;
 
-const NAME = 'diolinux-thumbnail';
+const NAME = 'mintd-thumbnail';
 const MENU = 'grouped-window-list-thumbnail-menu';
 const CLONE = /^(RealWindowClone|TextureWindowClone) /;    // nomes dados por misc/windowUtils.js
 

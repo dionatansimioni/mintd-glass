@@ -3,7 +3,7 @@
 const { Gio, GLib } = imports.gi;
 const here = Gio.File.new_for_path(imports.system.programInvocationName).get_parent();
 const root = here.resolve_relative_path('../..').get_path();
-imports.searchPath.unshift(`${root}/extension/diolinux-glass@diolinux.com.br`, `${root}/applet/diolinux-menu@diolinux.com.br`);
+imports.searchPath.unshift(`${root}/extension/mintd-glass@diolinux.com.br`, `${root}/applet/mintd-menu@diolinux.com.br`);
 
 let failures = 0, total = 0;
 function equal(got, expected) {

@@ -76,7 +76,7 @@ try:
             diff = max(abs(a - b) for a, b in zip(at(*inside), at(*outside)))
             check(f"quina {name} do painel limpa", diff <= 24, f"{at(*inside)} x {at(*outside)}")
 
-        bar = "imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('diolinux-panel-bar'))"
+        bar = "imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name('mintd-panel-bar'))"
         docked = f"{bar}.x==0"
         check("painel flutua sem janela maximizada", js(docked) == "false")
         geometry = lambda: json.loads(js(f"var b={bar};JSON.stringify([b.x,b.y,b.width,b.height])"))
@@ -115,7 +115,7 @@ try:
     check("cantos preservam a cor do vidro", max(abs(x - y) for x, y in zip(a, b)) <= 3, f"{a} x {b}")
 
     if GROUP in ("tudo", "menu"):
-        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("diolinux-menu"));1')
+        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("mintd-menu"));1')
         open_menu()
         check("blur imediatamente abaixo do menu", js("var p=menu.get_previous_sibling();p.get_n_children()==1&&p.visible&&p.width==menu.width") == "true")
         shot("menu")
@@ -186,10 +186,10 @@ try:
     js("imports.gi.Gio.Settings.new('org.cinnamon').set_strv('enabled-extensions',[]);1")
     check("desativar remove a extensão", wait("imports.ui.extensionSystem.runningExtensions.length==0"))
     check("desativar remove os cantos", js(f"!{surface(FIND)}.get_effect('{ROUNDED}')") == "true")
-    left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.name=='diolinux-blur').length")
+    left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.name=='mintd-blur').length")
     check("desativar remove os blurs", left == "0", left)
 
-    check("desativar devolve o painel ao Cinnamon", js("var p=imports.ui.main.getPanels().find(p=>p);!p.has_style_class_name('diolinux-panel')&&p.translation_y==0&&!p.hasOwnProperty('get_transformed_size')") == "true")
+    check("desativar devolve o painel ao Cinnamon", js("var p=imports.ui.main.getPanels().find(p=>p);!p.has_style_class_name('mintd-panel')&&p.translation_y==0&&!p.hasOwnProperty('get_transformed_size')") == "true")
     check("desativar remove o blur do Nemo", js(f"({NEMO}).get_n_children()") == "1")
 
 finally:
