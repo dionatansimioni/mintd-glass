@@ -15,10 +15,12 @@ claro e escuro, para Linux Mint 27 com Cinnamon 6.8.
 |---|---|
 | `./install.sh --mode light` ou `dark` | alterna o modo |
 | `./install.sh --uninstall` | remove tudo e restaura o visual anterior |
-| `./install.sh --no-root` | não pede senha (o Nemo fica sem o menu de cores de pastas) |
+| `./install.sh --no-root` | não pede senha (sem cores de pastas no Nemo e sem tema nos programas de administrador) |
 
-Tudo vai para a sua pasta pessoal. A única exceção, opcional, é
-`/usr/share/folder-color-switcher/colors.d/Diolinux.json`. As preferências
+Quase tudo vai para a sua pasta pessoal. Com a sua senha, o instalador também
+copia temas, ícones e fonte para `/usr/local/share` (para os programas de
+administrador) e cria `/usr/share/folder-color-switcher/colors.d/Diolinux.json`
+(cores de pastas do Nemo). A desinstalação remove os dois. As preferências
 anteriores ficam em `~/.local/share/diolinux-theme/backup.json`.
 
 **Se algo der errado:** `Ctrl+Alt+F3`, entre com seu usuário e execute
