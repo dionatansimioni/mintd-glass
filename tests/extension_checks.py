@@ -196,6 +196,11 @@ try:
 
         check("foto ou ícone do usuário no rodapé", js("var av;var find=a=>{if(a.toString().includes('user-icon')||a.toString().includes('user-avatar'))av=a;a.get_children().forEach(find)};find(menu);!!av&&av.width>=32") == "true")
 
+        spawned = js("var U=imports.misc.util,sp=U.spawnCommandLine,ran=[];U.spawnCommandLine=c=>ran.push(c);ap._userButton.emit('clicked',1);U.spawnCommandLine=sp;ran.join()+'|'+ap.menu.isOpen")
+        check("clicar na foto abre a configuração de usuários e fecha o menu", spawned in ("mintsysadm --users|false", "cinnamon-settings user|false"), spawned)
+        js("ap.menu.open(false);1")
+        time.sleep(0.4)
+
         # Arrastar a alça do canto de verdade, com um ponteiro virtual.
         js("var CL=imports.gi.Clutter,vp=CL.get_default_backend().get_default_seat().create_virtual_device(CL.InputDeviceType.POINTER_DEVICE),OX=0,OY=0;"
            "var mv=(x,y)=>vp.notify_absolute_motion(global.get_current_time()*1000,x+OX,y+OY);"

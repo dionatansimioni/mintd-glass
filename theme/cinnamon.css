@@ -104,7 +104,10 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
   box-shadow: 0 4px 18px 0 {{shadow}}; }
 .diolinux-menu-grip { color: {{fg_dim}}; margin: 7px; }
 .diolinux-menu .user-avatar { border-radius: 99px; }
-.diolinux-menu-user { font-weight: 700; }
+.diolinux-menu-user { font-weight: 700; border-radius: 99px; padding: 4px 14px 4px 4px; color: {{fg}}; transition-duration: 120; }
+.diolinux-menu-user:hover, .diolinux-menu-user:focus { background-color: {{hover}}; }
+.diolinux-menu-user:active { background-color: {{pressed}}; }
+.diolinux-menu-user-box { spacing: 8px; }
 .diolinux-menu-hint { color: {{fg_dim}}; padding: 9px 6px 0 0; }
 .diolinux-menu-action { border-radius: 99px; padding: 9px; background-color: {{hover}}; color: {{fg}}; transition-duration: 120; }
 .diolinux-menu-action:hover, .diolinux-menu-action:focus { background-color: {{pressed}}; }

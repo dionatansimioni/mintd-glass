@@ -20,6 +20,12 @@ const UserWidget = imports.ui.userWidget;
 const St = imports.gi.St;
 const Util = imports.misc.util;
 
+// "Usuários" da Administração do sistema; o próprio programa pede a senha.
+function openUsers() {
+    let found = GLib.find_program_in_path('mintsysadm');
+    Util.spawnCommandLine(found ? 'mintsysadm --users' : 'cinnamon-settings user');
+}
+
 const LIST_HEIGHT = 300;      // da lista, enquanto o usuário não escolhe um tamanho
 const MIN_LIST_HEIGHT = 140;
 const MIN_WIDTH = 520;
@@ -201,9 +207,17 @@ class DiolinuxMenu extends Applet.IconApplet {
         let ids = ['notify::is-loaded', 'changed'].map(sig => user.connect(sig, refresh));
         avatar.connect('destroy', () => ids.forEach(id => user.disconnect(id)));
         refresh();
-        footer.add(avatar, { y_fill: false, y_align: St.Align.MIDDLE });
-        footer.add(new St.Label({ text: GLib.get_real_name() === 'Unknown' ? GLib.get_user_name() : GLib.get_real_name(), style_class: 'diolinux-menu-user' }),
-                   { expand: true, y_fill: false, y_align: St.Align.MIDDLE });
+        let userName = GLib.get_real_name() === 'Unknown' ? GLib.get_user_name() : GLib.get_real_name();
+        let userBox = new St.BoxLayout({ style_class: 'diolinux-menu-user-box' });
+        userBox.add(avatar, { y_fill: false, y_align: St.Align.MIDDLE });
+        userBox.add(new St.Label({ text: userName }), { y_fill: false, y_align: St.Align.MIDDLE });
+        this._userButton = new St.Button({ style_class: 'diolinux-menu-user', reactive: true, can_focus: true, track_hover: true, child: userBox });
+        let usersTitle = GLib.dgettext('mintsysadm', 'Users');
+        this._userButton.set_accessible_name(`${userName}, ${usersTitle}`);
+        this._userButton.connect('clicked', () => { this.menu.close(); openUsers(); });
+        this._userButton.connect('notify::hover', () => { this._hint.text = this._userButton.hover ? usersTitle : ''; });
+        footer.add(this._userButton, { y_fill: false, y_align: St.Align.MIDDLE });
+        footer.add(new St.Bin(), { expand: true });
         for (let [icon, name, action, extra] of [
             ['xsi-applications-system-symbolic', _("System Settings"), () => Util.spawnCommandLine('cinnamon-settings'), ''],
             ['xsi-lock-screen', _("Lock Screen"), () => Main.screensaverController.lockScreen(true), ''],
