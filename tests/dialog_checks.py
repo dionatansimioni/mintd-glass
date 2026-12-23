@@ -1,33 +1,13 @@
 #!/usr/bin/env python3
 """Diálogos abrem no lugar, seletor inteiro, tema relido por apps abertos e opções do menu.
 Rodar por meio de tools/nested.sh."""
-import json, os, pathlib, re, subprocess, sys, time
-
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-MENU = "diolinux-menu@diolinux.com.br"
-bad = 0
-
-
-def js(code):
-    return subprocess.run([ROOT / "tools/nest-eval.sh", code], capture_output=True, text=True, timeout=20).stdout.strip()
-
-
-def check(name, ok, detail=""):
-    global bad
-    bad += not ok
-    print("ok  " if ok else "FALHA", name, detail)
+import json, pathlib, subprocess, sys, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tools"))
+from bench import MENU, ROOT, check, data, finish, js, option, python, shot
 
 
 def app(*args):
-    return subprocess.Popen([sys.executable, ROOT / "tests/dialog_window.py", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-
-
-def option(key, value):
-    """O mesmo aviso que a janela de configurações manda ao applet."""
-    from gi.repository import Gio, GLib
-    Gio.bus_get_sync(Gio.BusType.SESSION).call_sync("org.Cinnamon", "/org/Cinnamon", "org.Cinnamon", "updateSetting",
-        GLib.Variant("(ssss)", (MENU, MENU, key, json.dumps(value))), None, 0, 5000, None)
-    time.sleep(0.3)
+    return python("dialog_window.py", *args, stdout=subprocess.PIPE, text=True)
 
 
 CHILD = 'global.get_window_actors().find(a=>a.meta_window&&a.meta_window.get_title()=="dmt-filho")'
@@ -75,7 +55,7 @@ check("modo lista é o padrão", js("String(ap._tiles)") == "null")
 js("ap.menu.close(false);1")
 
 for key, value in (("app-view", "grid"), ("centered", True)):
-    option(key, value)
+    option(MENU, key, value)
 js("ap.menu.open(false);1")
 time.sleep(0.6)
 grid = json.loads(js("var r=ap._visibleRows().slice(0,2*ap._tileColumns).map(r=>r.button);"
@@ -84,8 +64,7 @@ columns, tiles, width = grid
 overlap = any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
               for i, a in enumerate(tiles) for b in tiles[i + 1:])
 check("grade tem colunas, sem itens sobrepostos nem para fora", columns >= 3 and not overlap and all(t[0] + t[2] <= width for t in tiles), f"{columns} colunas, largura {width}, {tiles[:3]}")
-js("new imports.gi.Cinnamon.Screenshot().screenshot(false,'%s/grade.png',false,()=>{});1" % os.environ.get("SHOT_DIR", os.environ["NEST_DIR"]))
-time.sleep(0.6)
+shot("grade")
 check("grade abre com as categorias recolhidas", js("ap._categoriesView.visible+','+ap._categoryToggle.visible") == "false,true")
 js("ap._categoryToggle.emit('clicked',1);1")
 time.sleep(0.4)
@@ -94,9 +73,7 @@ check("botão revela as categorias e a grade se ajusta", shown[0] and shown[1] <
 label = "ap._categoryToggle.get_child().get_child_at_index(1).get_first_child().text"
 js("ap._categoryButtons[2].button.emit('clicked',1);1")
 check("botão mostra a categoria atual", js(f"{label}==ap._categoryButtons[2].name") == "true", js(label))
-SHOT = os.environ.get("SHOT_DIR", os.environ["NEST_DIR"])
-js(f"new imports.gi.Cinnamon.Screenshot().screenshot(false,'{SHOT}/categorias.png',false,()=>{{}});1")
-time.sleep(0.6)
+shot("categorias")
 js("ap.menu.close(false);ap.menu.open(false);1")
 check("ao reabrir, as categorias voltam recolhidas", js("ap._categoriesView.visible") == "false")
 js("ap._entry.set_text('con');1")
@@ -105,23 +82,19 @@ check("busca esconde o botão de categorias", js("ap._categoryToggle.visible+','
 js("ap._entry.set_text('');1")
 symbolic = "ap._categoryButtons.filter(({button})=>button.get_child().get_child_at_index(1).gicon).length"    # colorido = ícone original da categoria
 check("categorias usam ícones simbólicos por padrão", js(symbolic) == "0")
-option("symbolic-categories", False)
-js("new imports.gi.Cinnamon.Screenshot().screenshot(false,'%s/coloridos.png',false,()=>{});1" % os.environ.get("SHOT_DIR", os.environ["NEST_DIR"]))
-time.sleep(0.6)
+option(MENU, "symbolic-categories", False)
+shot("coloridos")
 check("ícones coloridos são a alternativa", int(js(symbolic)) >= 5, js(symbolic))
 center = json.loads(js("var m=ap.menu.actor,w=global.workspace_manager.get_active_workspace().get_work_area_for_monitor(0);"
                        "JSON.stringify([m.x+m.width/2-w.x-w.width/2,m.y+m.height/2-w.y-w.height/2])"))
 check("menu centralizado", max(map(abs, center)) <= 2, center)
-option("app-view", "list")
+option(MENU, "app-view", "list")
 check("na lista as categorias ficam sempre visíveis", js("ap._categoriesView.visible+','+ap._categoryToggle.visible") == "true,false")
-option("centered", False)
+option(MENU, "centered", False)
 check("volta ao modo lista", js("String(ap._tiles)") == "null")
-option("menu-icon", "/usr/share/icons/hicolor/48x48/apps/blueman.png")
+option(MENU, "menu-icon", "/usr/share/icons/hicolor/48x48/apps/blueman.png")
 check("ícone do menu pode ser um arquivo", js("ap._applet_icon.icon_type==imports.gi.St.IconType.FULLCOLOR") == "true")
-option("menu-icon", "nao-existe")
+option(MENU, "menu-icon", "nao-existe")
 check("ícone inválido usa o do Cinnamon", js("ap._applet_icon.icon_name") == "cinnamon-symbolic", js("ap._applet_icon.icon_name"))
 
-log = pathlib.Path(os.environ["NEST_LOG"]).read_text(errors="replace")
-errors = [l for l in log.splitlines() if re.search(r"JS ERROR|LookingGlass/(error|trace)|already disposed", l)]
-check("log sem erros", not errors, " | ".join(errors[:3])[:500])
-sys.exit(bool(bad))
+finish()

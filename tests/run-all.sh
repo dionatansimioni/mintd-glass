@@ -9,7 +9,7 @@ python3 tests/test_installer.py >"$out/instalador" 2>&1 & b=$!
 { rc=0; tests/test-extension.sh || rc=1; echo "=== escala 125%"; NEST_SIZE=1600x1000 NEST_SCALE=1.25 tests/test-extension.sh || rc=1
   echo "=== reinstalar em uso e blur ao vivo"; export NEST_SETUP=$PWD/tests/nested-setup.sh
   NEST_SIZE=1600x1000 NEST_SCALE=1.25 timeout 60 tools/nested.sh python3 tests/live_blur_checks.py & live=$!
-  timeout 60 tools/nested.sh tests/reinstall_checks.sh || rc=1; wait $live || rc=1
+  timeout 60 tools/nested.sh python3 tests/reinstall_checks.py || rc=1; wait $live || rc=1
   echo "=== alinhamento e menu GTK"
   NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 70 tools/nested.sh python3 tests/alignment_checks.py & align=$!
   NEST_SIZE=1600x1000 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 40 tools/nested.sh python3 tests/menu_checks.py || rc=1; wait $align || rc=1
