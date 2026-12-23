@@ -10,8 +10,11 @@ const Cinnamon = imports.gi.Cinnamon;
 const UNPREMULTIPLY = `
             if (cogl_color_out.a > 0.0) cogl_color_out.rgb /= cogl_color_out.a;`;
 
-// O Clutter desenha o ator em uma textura um pouco maior que ele (margem de
-// ~1px por lado). Os cálculos usam o tamanho real, só conhecido ao pintar.
+// O Clutter desenha o ator em uma textura 3px maior que ele: 1px à direita e
+// embaixo e o resto (2px) à esquerda e em cima; ver "enlarge_for_effects" no
+// Clutter. O tamanho real só é conhecido ao pintar.
+const END_MARGIN = 1;
+
 const TextureEffect = GObject.registerClass(
 class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
     vfunc_paint_target(...args) {
@@ -19,7 +22,7 @@ class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
         if (ok && this.last && (width !== this._texW || height !== this._texH || this._dirty)) {
             [this._texW, this._texH, this._dirty] = [width, height, false];
             let { width: w, height: h } = this.last;
-            this._setUniforms(width, height, Math.floor((width - w) / 2), Math.floor((height - h) / 2));
+            this._setUniforms(width, height, width - w - END_MARGIN, height - h - END_MARGIN);
         }
         super.vfunc_paint_target(...args);
     }

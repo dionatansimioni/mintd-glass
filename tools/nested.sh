@@ -15,10 +15,20 @@ set -euo pipefail
 
 # Caminho curto: sockets Unix têm limite de 108 caracteres.
 NEST_DIR=$(mktemp -d "${XDG_RUNTIME_DIR:?}/dmt.XXXX")
-trap 'rm -rf -- "$NEST_DIR" 2>/dev/null || true' EXIT
+# O portal demora a desmontar run/doc; insistir para não deixar restos na RAM.
+cleanup() {
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    rm -rf --one-file-system -- "$NEST_DIR" 2>/dev/null && return
+    sleep 0.2
+  done
+  echo "Aviso: não foi possível apagar $NEST_DIR" >&2
+}
+trap cleanup EXIT
 mkdir -p "$NEST_DIR"/{config,data,cache,run}
 chmod 700 "$NEST_DIR/run"
 
+NEST_TOOLS=$(cd "$(dirname "$0")" && pwd)
+export NEST_TOOLS HOST_DISPLAY="${DISPLAY:-}"
 export NEST_DIR NEST_LOG="${NEST_LOG:-$NEST_DIR/cinnamon.log}"
 export XDG_CONFIG_HOME="$NEST_DIR/config" XDG_DATA_HOME="$NEST_DIR/data"
 export XDG_CACHE_HOME="$NEST_DIR/cache" XDG_RUNTIME_DIR="$NEST_DIR/run"
@@ -38,6 +48,9 @@ dbus-run-session -- bash -c '
     sleep 0.5
   done
   WAYLAND_DISPLAY=$(cd "$XDG_RUNTIME_DIR" && ls -d wayland-? | head -1); export WAYLAND_DISPLAY
+  # Apps X11 devem abrir aqui dentro, e não na tela real do usuário.
+  DISPLAY=$("$NEST_TOOLS/nest-eval.sh" "imports.gi.GLib.getenv(\"DISPLAY\")"); export DISPLAY
+  [ "$DISPLAY" != "$HOST_DISPLAY" ] || { echo "DISPLAY aninhado não encontrado" >&2; exit 1; }
   sleep 2
   "$@"
 ' nested "$@" 2> >(grep -vE '^$|dbus-daemon|Gdk-Message|MESA-|portal|clockenstein|SpiRegistry' >&2)

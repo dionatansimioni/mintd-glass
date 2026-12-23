@@ -1,17 +1,53 @@
 # Tema Diolinux para Linux Mint (Cinnamon)
 
-Em desenvolvimento. Os objetivos estão em `objetivos.txt`.
+Visual translúcido com blur, cantos arredondados em todas as janelas e modos
+claro e escuro, para Linux Mint 27 com Cinnamon 6.8.
 
-## Estrutura
+![Modo escuro](docs/dark.png)
+![Modo claro](docs/light.png)
 
-- `extension/`: extensão **Diolinux Glass**: blur atrás do painel e dos menus e
-  cantos arredondados em todas as janelas.
-- `tools/nested.sh`: abre um Cinnamon aninhado, isolado da sua sessão, para
-  desenvolver sem risco. `tools/nest-eval.sh` avalia JavaScript dentro dele.
-- `tests/test-extension.sh`: testes da extensão, medidos em pixels da tela.
+## Instalar
 
-## Testar
+    ./install.sh              # escuro
+    ./install.sh light        # claro
 
-    tests/test-extension.sh
+| Comando | Efeito |
+|---|---|
+| `./install.sh --mode light` ou `dark` | alterna o modo |
+| `./install.sh --uninstall` | remove tudo e restaura o visual anterior |
+| `./install.sh --no-root` | não pede senha (o Nemo fica sem o menu de cores de pastas) |
 
-Requer Cinnamon 6.8 (Wayland), Python 3 com PyGObject e Pillow.
+Tudo vai para a sua pasta pessoal. A única exceção, opcional, é
+`/usr/share/folder-color-switcher/colors.d/Diolinux.json`. As preferências
+anteriores ficam em `~/.local/share/diolinux-theme/backup.json`.
+
+**Se algo der errado:** `Ctrl+Alt+F3`, entre com seu usuário e execute
+`python3 ~/.local/share/diolinux-theme/installer.py uninstall`.
+
+## O que há aqui
+
+| Pasta | Conteúdo |
+|---|---|
+| `extension/` | Diolinux Glass: blur e cantos arredondados |
+| `applet/` | Diolinux Menu: busca, favoritos em grade, categorias |
+| `theme/` | paleta e estilos aplicados sobre o Mint-Y |
+| `wallpapers/`, `fonts/` | arte original e fonte Inter |
+| `tools/` | geradores e sessão aninhada para desenvolver |
+| `tests/` | `tests/run-all.sh` executa tudo |
+
+## Limitações conhecidas
+
+- No Nemo, o blur mostra o wallpaper, e não as janelas que estão atrás.
+- Janelas maximizadas ou em tela cheia ficam com cantos retos, de propósito.
+- Só foi testado no Cinnamon 6.8 com Wayland.
+
+## Desenvolver
+
+`tools/nested.sh COMANDO` abre um Cinnamon isolado, sem afetar a sua sessão.
+Os temas são gerados por `tools/build-theme.py` a partir do Mint-Y instalado.
+Os testes requerem Pillow e gitleaks.
+
+## Licenças
+
+Os temas derivam do Mint-Y (GPL-3+). A fonte Inter usa a OFL 1.1
+(`fonts/LICENSE-Inter.txt`).

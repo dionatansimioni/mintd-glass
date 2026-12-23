@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Instala, alterna e remove o tema Diolinux. Só usa a pasta do usuário.
+"""Instala, alterna e remove o tema Diolinux. Só usa a pasta do usuário,
+exceto por folder-colors, que é opcional.
 
     installer.py install [light|dark]   instala (ou atualiza) e ativa
     installer.py mode light|dark        alterna claro/escuro
+    installer.py folder-colors          (root) mantém o menu de cores de pastas
     installer.py uninstall              remove tudo e restaura as preferências
 
 Antes da primeira instalação, as preferências alteradas são salvas em
@@ -18,10 +20,14 @@ CONFIG = pathlib.Path(GLib.get_user_config_dir())
 STATE = DATA / "diolinux-theme"
 BACKUP = STATE / "backup.json"
 UUID = "diolinux-glass@diolinux.com.br"
+MENU = "diolinux-menu@diolinux.com.br"
 THEMES = {"light": "Diolinux", "dark": "Diolinux-Dark"}
-INSTALLED = [DATA / "themes/Diolinux", DATA / "themes/Diolinux-Dark", DATA / "icons/Diolinux",
-             DATA / "fonts/diolinux", DATA / "backgrounds/diolinux", DATA / "cinnamon/extensions" / UUID]
+# origem no projeto -> destino; temas e ícones são gerados à parte.
+COPIES = {f"extension/{UUID}": DATA / "cinnamon/extensions" / UUID, f"applet/{MENU}": DATA / "cinnamon/applets" / MENU,
+          "fonts": DATA / "fonts/diolinux", "wallpapers": DATA / "backgrounds/diolinux"}
+INSTALLED = [DATA / "themes/Diolinux", DATA / "themes/Diolinux-Dark", DATA / "icons/Diolinux", *COPIES.values()]
 GTK_CSS = CONFIG / "gtk-3.0/gtk.css"
+COLORS_DIR = pathlib.Path("/usr/share/folder-color-switcher/colors.d")
 MARK = ("/* >>> diolinux-theme */\n", "/* <<< diolinux-theme */\n")
 
 CINNAMON, IFACE = "org.cinnamon", "org.cinnamon.desktop.interface"
@@ -30,7 +36,7 @@ KEYS = [(CINNAMON, k) for k in ("enabled-extensions", "enabled-applets", "panels
     ("org.cinnamon.theme", "name"), (IFACE, "gtk-theme"), (IFACE, "icon-theme"), (IFACE, "font-name"),
     ("org.cinnamon.desktop.wm.preferences", "titlebar-font"), ("org.nemo.desktop", "font"),
     ("org.cinnamon.desktop.background", "picture-uri"), ("org.x.apps.portal", "color-scheme")]
-CENTERED = ("menu@cinnamon.org", "separator@cinnamon.org", "grouped-window-list@cinnamon.org")
+CENTERED = (MENU, "separator@cinnamon.org", "grouped-window-list@cinnamon.org")
 PANEL_HEIGHT = 58
 ICON_SIZE = 32
 
@@ -95,11 +101,13 @@ def set_mode(mode):
 
 
 def set_layout():
-    """Centraliza menu e janelas no painel principal e aumenta a sua altura."""
+    """Troca o menu, centraliza-o com as janelas e aumenta o painel principal."""
     s = Gio.Settings.new(CINNAMON)
     applets, order = [], 0
     for entry in s.get_strv("enabled-applets"):
         parts = entry.split(":")
+        if parts[3] == "menu@cinnamon.org":
+            parts[3] = MENU
         if parts[0] == "panel1" and parts[1] == "left" and parts[3] in CENTERED:
             if parts[3].startswith("separator"):
                 continue
@@ -118,9 +126,9 @@ def set_layout():
 def install(mode):
     save_backup()
     subprocess.run([sys.executable, ROOT / "tools/build-theme.py", DATA], check=True, stdout=subprocess.DEVNULL)
-    for src, dest in ((ROOT / "extension" / UUID, INSTALLED[5]), (ROOT / "fonts", INSTALLED[3]), (ROOT / "wallpapers", INSTALLED[4])):
+    for src, dest in COPIES.items():
         shutil.rmtree(dest, ignore_errors=True)
-        shutil.copytree(src, dest)
+        shutil.copytree(ROOT / src, dest)
     subprocess.run(["fc-cache", "-f", DATA / "fonts"], check=False)
     set_user_css((ROOT / "theme/user-gtk-3.0.css").read_text())
     shutil.copy2(__file__, STATE / "installer.py")    # permite alternar e remover depois
@@ -144,12 +152,31 @@ def uninstall():
     subprocess.run(["fc-cache", "-f"], check=False)
 
 
+def folder_colors(remove=False):
+    """Registra o tema de ícones no folder-color-switcher (exige root).
+
+    A extensão do Nemo só mostra as cores para temas listados nesta pasta do
+    sistema. Copiamos a lista do Mint-Y, que é de onde vêm as nossas pastas.
+    """
+    target = COLORS_DIR / "Diolinux.json"
+    if remove:
+        target.unlink(missing_ok=True)
+    elif COLORS_DIR.is_dir():
+        styles = json.loads((COLORS_DIR / "Mint-Y.json").read_text())["styles"]
+        icons = next(s for s in styles if s["name"] == "Mint-Y")["icon-themes"]
+        entry = {"name": "Blue", "color": "#5294e2", "theme": "Diolinux"}
+        target.write_text(json.dumps({"styles": [{"name": "Diolinux", "icon-themes":
+            [entry] + [i for i in icons if i["theme"] != "Mint-Y-Blue"]}]}, indent=2))
+
+
 def main(argv):
     action, mode = (argv + ["", ""])[:2]
     if action == "install" and mode in ("", "light", "dark"):
         install(mode or "dark")
     elif action == "mode" and mode in THEMES:
         set_mode(mode)
+    elif action == "folder-colors" and mode in ("", "remove"):
+        folder_colors(mode == "remove")
     elif action == "uninstall" and not mode:
         uninstall()
     else:

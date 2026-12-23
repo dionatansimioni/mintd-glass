@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Testa instalar, alternar e desinstalar em um perfil descartável."""
+import json, os, pathlib, subprocess, sys, tempfile, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class Installer(unittest.TestCase):
+    def run_steps(self, script):
+        """Roda `script` (bash) em HOME e D-Bus próprios e devolve a saída."""
+        with tempfile.TemporaryDirectory() as home:
+            run = pathlib.Path(home, "run"); run.mkdir(mode=0o700)
+            env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=f"{home}/config", XDG_DATA_HOME=f"{home}/data",
+                       XDG_CACHE_HOME=f"{home}/cache", XDG_RUNTIME_DIR=str(run), PY=sys.executable, ROOT=str(ROOT))
+            env.pop("DBUS_SESSION_BUS_ADDRESS", None)
+            r = subprocess.run(["dbus-run-session", "--", "bash", "-euc", script], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+            return r.stdout
+
+    DUMP = 'dump(){ for s in org.cinnamon org.cinnamon.theme org.cinnamon.desktop.interface org.cinnamon.desktop.background org.cinnamon.desktop.wm.preferences org.x.apps.portal org.nemo.desktop; do gsettings list-recursively $s; done; }\n'
+
+    def test_uninstall_restores_everything(self):
+        """Inclusive após instalar duas vezes, e sem tocar no CSS do usuário."""
+        out = self.run_steps(self.DUMP + '''
+            mkdir -p "$XDG_CONFIG_HOME/gtk-3.0"; echo "/* do usuario */" > "$XDG_CONFIG_HOME/gtk-3.0/gtk.css"
+            gsettings set org.cinnamon.theme name Mint-Y-Dark-Aqua
+            dump > $HOME/before
+            $PY $ROOT/installer.py install dark; $PY $ROOT/installer.py install light
+            dump > $HOME/during; ! cmp -s $HOME/before $HOME/during
+            $PY "$XDG_DATA_HOME/diolinux-theme/installer.py" uninstall
+            dump > $HOME/after; diff $HOME/before $HOME/after
+            echo "css=$(cat "$XDG_CONFIG_HOME/gtk-3.0/gtk.css")"
+            echo "sobras=$(find "$XDG_DATA_HOME" -iname '*diolinux*' | wc -l)"''')
+        self.assertIn("css=/* do usuario */\n", out)
+        self.assertIn("sobras=0", out)
+
+    def test_layout_and_mode(self):
+        out = self.run_steps('''
+            $PY $ROOT/installer.py install dark; $PY $ROOT/installer.py mode light
+            gsettings get org.cinnamon.theme name; gsettings get org.x.apps.portal color-scheme
+            gsettings get org.cinnamon enabled-applets''')
+        self.assertIn("'Diolinux'", out)
+        self.assertIn("prefer-light", out)
+        self.assertIn("panel1:center:0:diolinux-menu@diolinux.com.br", out)
+        self.assertNotIn(":menu@cinnamon.org", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

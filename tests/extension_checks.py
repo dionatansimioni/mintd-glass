@@ -49,11 +49,15 @@ def is_red(p):
     return p[0] > 220 and p[1] < 90 and p[2] < 90
 
 
-def corner_state(img, f):
-    """Para cada canto: (pixel extremo ainda é da janela?, pixel após a curva é?)"""
+def corner_cut(img, f):
+    """Pixels recortados em cada canto (12x12). Raio 12 tira ~31 dos 144."""
     x, y, w, h = f
-    pts = [(x, y, 1, 1), (x + w - 1, y, -1, 1), (x, y + h - 1, 1, -1), (x + w - 1, y + h - 1, -1, -1)]
-    return [(is_red(img.getpixel((a + dx, b + dy))), is_red(img.getpixel((a + 14 * dx, b + 2 * dy)))) for a, b, dx, dy in pts]
+    corners = [(x, y, 1, 1), (x + w - 1, y, -1, 1), (x, y + h - 1, 1, -1), (x + w - 1, y + h - 1, -1, -1)]
+    return [sum(img.getpixel((a + i * dx, b + j * dy))[0] < 200 for i in range(12) for j in range(12)) for a, b, dx, dy in corners]
+
+
+def good_cut(cuts):
+    return all(22 <= c <= 40 for c in cuts) and max(cuts) - min(cuts) <= 4
 
 
 app = subprocess.Popen([sys.executable, "-I", ROOT / "tests/square_window.py"])
@@ -66,14 +70,24 @@ try:
     if GROUP in ("tudo", "janelas"):
         frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
         print("     efeito:", js(f"JSON.stringify(({FIND}).get_first_child().get_effect('{EFFECT}').last)"), "janela:", frame)
-        state = corner_state(shot("cantos"), frame)
-        check("quatro cantos recortados (raio 12)", all(not tip and inside for tip, inside in state), state)
+        state = corner_cut(shot("cantos"), frame)
+        check("quatro cantos recortados (raio 12)", good_cut(state), state)
 
         js(f"({FIND}).meta_window.move_resize_frame(false,520,140,500,360);1")
         time.sleep(0.6)
         frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
-        state = corner_state(shot("cantos-redimensionada"), frame)
-        check("cantos acompanham o redimensionamento", all(not t and i for t, i in state), state)
+        state = corner_cut(shot("cantos-redimensionada"), frame)
+        check("cantos acompanham o redimensionamento", good_cut(state), state)
+
+        x11 = subprocess.Popen([sys.executable, "-I", ROOT / "tests/square_window.py"], env=dict(os.environ, GDK_BACKEND="x11"))
+        old = 'global.get_window_actors().find(a=>a.meta_window.get_client_type()==1&&/square/i.test(a.meta_window.get_wm_class()))'
+        check("janela X11 mapeada na sessão isolada", wait(f"!!({old})"))
+        js(f"({old}).meta_window.move_frame(false,60,120);({old}).meta_window.activate(0);1")
+        time.sleep(0.6)
+        frame = json.loads(js(f"var f=({old}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
+        state = corner_cut(shot("cantos-x11"), frame)
+        check("quatro cantos recortados em app X11", good_cut(state), f"{state} {frame}")
+        x11.terminate()
 
         js(f"({FIND}).meta_window.maximize(3);1")
         check("maximizada fica reta", wait(f"!({FIND}).get_first_child().get_effect('{EFFECT}')"))
@@ -97,7 +111,7 @@ try:
     check("cantos preservam a cor do vidro", max(abs(x - y) for x, y in zip(a, b)) <= 3, f"{a} x {b}")
 
     if GROUP in ("tudo", "menu"):
-        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("appmenu-background"));menu._delegate.open(false);1')
+        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("diolinux-menu"));menu._delegate.open(false);1')
         time.sleep(0.6)
         check("blur imediatamente abaixo do menu", js("var p=menu.get_previous_sibling();p.get_n_children()==1&&p.visible&&p.width==menu.width") == "true")
         shot("menu")
@@ -113,6 +127,10 @@ try:
 
         # Vazamento: abrir e fechar não pode acumular atores.
         count = "imports.ui.main.uiGroup.get_n_children()"
+        js('var ap=menu._delegate.launcher;ap._entry.set_text("calcul");1')
+        time.sleep(0.2)
+        found = js("ap._visibleRows().map(r=>r.app.get_id()).join()")
+        check("busca encontra e seleciona a Calculadora", "Calculator" in found and "Calculator" in js("ap._selected.app.get_id()"), found)
         js("menu._delegate.close(false);1"); before = js(count)
         js("for(let i=0;i<30;i++){menu._delegate.open(false);menu._delegate.close(false)};1")
         check("abrir/fechar o menu 30x não acumula atores", js(count) == before, f"{before} -> {js(count)}")
