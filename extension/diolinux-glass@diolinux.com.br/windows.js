@@ -10,7 +10,7 @@ const ROUNDED_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG,
                        Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 
 var WindowDecorator = class {
-    // options: { corners, cornerRadius, blur, blurRadius, blurClasses }
+    // options: { corners, cornerRadius, blur, blurRadius, blurExclude }
     constructor(options) {
         this._opts = options;
         this._windows = new Map();   // MetaWindowActor -> { win, winIds, actorIds, blur }
@@ -33,7 +33,9 @@ var WindowDecorator = class {
         };
         this._windows.set(actor, data);
         let o = this._opts;
-        if (o.blur && o.blurClasses.includes((win.get_wm_class() || '').toLowerCase()))
+        // Não há como saber se a janela é translúcida; atrás de uma opaca o blur
+        // apenas não aparece.
+        if (o.blur && !o.blurExclude.includes((win.get_wm_class() || '').toLowerCase()))
             data.blur = new WindowBlur(actor, o.blurRadius, o.corners ? o.cornerRadius : 0);
         sync();
     }

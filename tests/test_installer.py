@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Testa instalar, alternar e desinstalar em um perfil descartável."""
-import json, os, pathlib, subprocess, sys, tempfile, unittest
+import os, pathlib, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -24,15 +24,23 @@ class Installer(unittest.TestCase):
         out = self.run_steps(self.DUMP + '''
             mkdir -p "$XDG_CONFIG_HOME/gtk-3.0"; echo "/* do usuario */" > "$XDG_CONFIG_HOME/gtk-3.0/gtk.css"
             gsettings set org.cinnamon.theme name Mint-Y-Dark-Aqua
+            mkdir -p "$XDG_DATA_HOME/flatpak/overrides"; printf '[Context]\nfilesystems=xdg-music;\n' > "$XDG_DATA_HOME/flatpak/overrides/global"
             dump > $HOME/before
             $PY $ROOT/installer.py install dark; $PY $ROOT/installer.py install light
+            grep -c 'xdg-music;~/.themes:ro' "$XDG_DATA_HOME/flatpak/overrides/global" | sed s/^/flatpak=/
             dump > $HOME/during; ! cmp -s $HOME/before $HOME/during
             $PY "$XDG_DATA_HOME/diolinux-theme/installer.py" uninstall
             dump > $HOME/after; diff $HOME/before $HOME/after
             echo "css=$(cat "$XDG_CONFIG_HOME/gtk-3.0/gtk.css")"
-            echo "sobras=$(find "$XDG_DATA_HOME" -iname '*diolinux*' | wc -l)"''')
+            echo "override=$(grep filesystems "$XDG_DATA_HOME/flatpak/overrides/global")"
+            echo "gtk4=$(ls "$XDG_CONFIG_HOME/gtk-4.0" | wc -l)"
+            echo "sobras=$(find "$XDG_DATA_HOME" "$HOME/.themes" -iname '*diolinux*' | wc -l)"''')
         self.assertIn("css=/* do usuario */\n", out)
         self.assertIn("sobras=0", out)
+        self.assertIn("gtk4=0", out)
+        self.assertIn("override=filesystems=xdg-music;\n", out)
+        if shutil.which("flatpak"):
+            self.assertIn("flatpak=1", out)
 
     def test_layout_and_mode(self):
         out = self.run_steps('''
@@ -41,7 +49,8 @@ class Installer(unittest.TestCase):
             gsettings get org.cinnamon enabled-applets''')
         self.assertIn("'Diolinux'", out)
         self.assertIn("prefer-light", out)
-        self.assertIn("panel1:center:0:diolinux-menu@diolinux.com.br", out)
+        self.assertIn("panel1:left:0:diolinux-menu@diolinux.com.br", out)
+        self.assertIn("panel1:center:0:grouped-window-list@cinnamon.org", out)
         self.assertNotIn(":menu@cinnamon.org", out)
 
 

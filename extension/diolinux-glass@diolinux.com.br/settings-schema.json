@@ -2,7 +2,7 @@
     "head-blur": {"type": "header", "description": "Blur"},
     "blur-enabled": {"type": "switch", "default": true, "description": "Blur behind the panel and menus"},
     "blur-radius": {"type": "scale", "default": 24, "min": 4, "max": 60, "step": 2, "description": "Blur strength", "dependency": "blur-enabled"},
-    "blur-windows": {"type": "entry", "default": "nemo", "description": "Translucent apps to blur (window classes, comma separated)", "dependency": "blur-enabled"},
+    "blur-exclude": {"type": "entry", "default": "", "description": "Apps without blur (window classes, comma separated)", "dependency": "blur-enabled"},
     "head-corners": {"type": "header", "description": "Windows"},
     "corners-enabled": {"type": "switch", "default": true, "description": "Round the corners of all windows"},
     "corner-radius": {"type": "scale", "default": 12, "min": 4, "max": 24, "step": 1, "description": "Corner radius", "dependency": "corners-enabled"}

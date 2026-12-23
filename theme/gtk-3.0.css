@@ -1,5 +1,31 @@
-/* Diolinux: camada sobre o Mint-Y para apps GTK3. marcadores vêm de palette.json. */
+/* Diolinux: camada sobre o Mint-Y para apps GTK3. Marcadores vêm de palette.json.
 
+   Regra geral: a janela é vidro; barras e laterais são transparentes e deixam
+   esse vidro aparecer; áreas de conteúdo (.view) são opacas, para leitura.
+   Popups não recebem blur, por isso ficam opacos. */
+
+/* ---- Vidro ---- */
+window.background:not(.popup):not(.solid-csd):not(.nemo-desktop-window) { background-color: {{glass}}; color: {{fg}}; }
+window.background:not(.popup) headerbar, window.background:not(.popup) .titlebar,
+window.background:not(.popup) menubar, window.background:not(.popup) toolbar,
+window.background:not(.popup) .primary-toolbar, window.background:not(.popup) .inline-toolbar,
+window.background:not(.popup) statusbar, window.background:not(.popup) searchbar > revealer > box,
+window.background:not(.popup) actionbar > revealer > box,
+.sidebar, .sidebar scrolledwindow, .sidebar viewport, .sidebar list, .sidebar .view, .sidebar row, stacksidebar list,
+placessidebar, placessidebar list, placessidebar row {
+  background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; }
+/* O GTK3 não pinta o fundo da janela atrás da barra de título. */
+window.background.csd:not(.popup) > .titlebar, window.background.csd:not(.popup) > headerbar.titlebar { background-color: {{glass}}; }
+notebook, notebook > stack, notebook > header, notebook > header.top { background-color: transparent; border-color: {{border}}; }
+.view:not(:selected), iconview:not(:selected), textview > text:not(:selected), treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: {{view}}; }
+.sidebar .view:not(:selected), .sidebar iconview:not(:selected),
+.sidebar treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: transparent; }
+.sidebar row:selected, .sidebar .view:selected, placessidebar row:selected, stacksidebar row:selected { background-color: {{accent}}; color: {{on_accent}}; }
+.sidebar row:hover:not(:selected), placessidebar row:hover:not(:selected), stacksidebar row:hover:not(:selected) { background-color: {{hover}}; }
+
+scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, scrolledwindow undershoot.right { background-image: none; background-color: transparent; }
+
+/* ---- Formas ---- */
 window.csd decoration, .csd.popup decoration { border-radius: 12px; }
 .titlebar, headerbar { border-radius: 12px 12px 0 0; }
 button, entry, spinbutton, combobox button { border-radius: 9px; transition: background-color 150ms ease, box-shadow 150ms ease; }
@@ -9,27 +35,45 @@ button, entry, spinbutton, combobox button { border-radius: 9px; transition: bac
 menu, .menu, .context-menu { border-radius: 12px; padding: 6px; }
 menu menuitem, .menu menuitem { border-radius: 8px; padding: 6px 10px; }
 popover.background { border-radius: 14px; }
+menubar { padding: 0 6px; }
+menubar > menuitem { border-radius: 8px; padding: 5px 9px; }
+menubar > menuitem:hover { background-color: {{hover}}; color: {{fg}}; box-shadow: none; }
 
-/* ---- Nemo: vidro na moldura, conteúdo opaco para leitura ---- */
-.nemo-window, .nemo-window.background { background-color: {{glass}}; }
-.nemo-window .titlebar, .nemo-window headerbar { background: {{glass}}; border: none; box-shadow: none; }
-.nemo-window menubar, .nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar,
-.nemo-window statusbar, .nemo-window .sidebar, .nemo-window .sidebar scrolledwindow, .nemo-window .sidebar viewport,
-.nemo-window .sidebar .view, .nemo-window .sidebar iconview, .nemo-window .sidebar row, .nemo-window .places-treeview {
-  background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; color: {{fg}}; }
-.nemo-window menubar { padding: 0 6px; }
-.nemo-window menubar > menuitem { border-radius: 8px; padding: 5px 9px; }
-.nemo-window menubar > menuitem:hover { background-color: {{hover}}; color: {{fg}}; box-shadow: none; }
-.nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar { padding: 5px 8px; }
-.nemo-window .toolbar button { min-height: 30px; min-width: 32px; border-radius: 9px; border-color: transparent; background-color: transparent; background-image: none; box-shadow: none; color: {{fg}}; }
-.nemo-window .toolbar button:hover { background-color: {{hover}}; }
-.nemo-window .toolbar button:active, .nemo-window .toolbar button:checked { background-color: {{pressed}}; color: {{fg}}; }
-.nemo-window .toolbar button:disabled { color: alpha({{fg}}, 0.38); }
-
+/* ---- Nemo ---- */
+.nemo-window toolbar.primary-toolbar { padding: 5px 8px; }
+.nemo-window .primary-toolbar button.flat { border-color: transparent; background-color: transparent; background-image: none; box-shadow: none; color: {{fg}}; }
+.nemo-window .primary-toolbar button.flat:hover { background-color: {{hover}}; }
+.nemo-window .primary-toolbar button.flat:active, .nemo-window .primary-toolbar button.flat:checked { background-color: {{pressed}}; color: {{fg}}; }
+.nemo-window .primary-toolbar button.flat:disabled { color: alpha({{fg}}, 0.38); }
+.nemo-window .sidebar, .nemo-window .places-treeview { color: {{fg}}; }
 .nemo-window .places-treeview { -GtkTreeView-vertical-separator: 11; -NemoPlacesTreeView-disk-full-bg-color: {{pressed}}; -NemoPlacesTreeView-disk-full-fg-color: {{highlight}}; }
-.nemo-window .places-treeview .view.cell:hover, .nemo-window .sidebar .view.cell:hover { background-color: {{hover}}; }
-.nemo-window .sidebar .view.cell:selected, .nemo-window .sidebar row.cell:selected { background-color: {{accent}}; color: {{on_accent}}; }
-.nemo-window grid > paned > separator { background-image: none; background-color: {{border}}; }
-.nemo-window .nemo-window-pane .view, .nemo-window .nemo-window-pane iconview { background-color: {{view}}; }
+.nemo-window .places-treeview.view.cell:hover:not(:selected) { background-color: {{hover}}; }
+.nemo-window .places-treeview.view:selected { background-color: {{accent}}; color: {{on_accent}}; }
+.nemo-window .nemo-window-pane .view:selected, .nemo-window .nemo-window-pane iconview:selected { background-color: {{accent}}; color: {{on_accent}}; }
 .nemo-window .nemo-window-pane widget.entry { border-radius: 6px; border-color: {{accent}}; }
-.nemo-window statusbar { padding: 2px 8px; }
+
+/* Sem linhas: a moldura de vidro envolve a área de arquivos. */
+.nemo-window > grid > separator.horizontal { background: transparent; min-height: 0; margin: 0; }
+.nemo-window grid > paned > separator { background-image: none; background-color: transparent; }
+.nemo-window .sidebar, .nemo-window .sidebar .frame { border: none; background-color: transparent; }
+.nemo-window toolbar.primary-toolbar, .nemo-window .toolbar { border: none; box-shadow: none; }
+.nemo-window .nemo-window-pane notebook, .nemo-window .nemo-window-pane notebook > stack, .nemo-window .nemo-window-pane scrolledwindow { border: none; }
+
+/* Barra de status só com a altura dos seus elementos. */
+.nemo-window box.toolbar.horizontal { padding: 0 6px; margin: 0; min-height: 0; background-color: transparent; border: none; }
+.nemo-window box.toolbar.horizontal > button { min-height: 20px; min-width: 24px; padding: 1px 3px; margin: 2px 0; border-radius: 7px;
+  border-color: transparent; background-color: transparent; background-image: none; box-shadow: none; color: {{fg}}; }
+.nemo-window box.toolbar.horizontal > button:hover { background-color: {{hover}}; }
+.nemo-window box.toolbar.horizontal > button:checked, .nemo-window box.toolbar.horizontal > button:active { background-color: {{pressed}}; }
+.nemo-window box.toolbar.horizontal > separator { background: transparent; }
+.nemo-window box.toolbar.horizontal statusbar, .nemo-window box.toolbar.horizontal statusbar > frame { padding: 0; margin: 0 6px; min-height: 0; border: none; }
+.nemo-window box.toolbar.horizontal scale { padding: 0 8px; margin: 0; min-height: 0; }
+
+/* Esvaziar a lixeira: ação sem volta, em vermelho. */
+.nemo-window .nemo-window-pane infobar.info { background-color: transparent; border: none; color: {{fg}}; }
+.nemo-window .nemo-window-pane infobar.info > revealer > box { background-color: {{hover}}; border: none; box-shadow: none; color: {{fg}}; }
+.nemo-window .nemo-window-pane infobar.info buttonbox button { background-image: none; background-color: {{hover}}; border-color: transparent; color: {{fg}}; }
+.nemo-window .nemo-window-pane infobar.info buttonbox button:hover { background-color: {{pressed}}; }
+.nemo-window .nemo-window-pane infobar.info buttonbox button:disabled, .nemo-window .nemo-window-pane infobar.info buttonbox button:disabled label { color: alpha({{fg}}, 0.5); }
+.nemo-window .nemo-window-pane infobar.info buttonbox button:first-child:not(:only-child):not(:disabled) { color: {{danger}}; background-color: {{danger_bg}}; }
+.nemo-window .nemo-window-pane infobar.info buttonbox button:first-child:not(:only-child):not(:disabled):hover { color: #ffffff; background-color: #c01c28; }

@@ -1,0 +1,18 @@
+/* Diolinux: vidro nos apps libadwaita, que ignoram temas GTK. As variáveis
+   atendem as versões novas; @define-color, as antigas. */
+@define-color window_bg_color {{glass}};
+@define-color headerbar_bg_color transparent;
+@define-color headerbar_backdrop_color transparent;
+@define-color sidebar_bg_color transparent;
+@define-color sidebar_backdrop_color transparent;
+@define-color secondary_sidebar_bg_color transparent;
+@define-color secondary_sidebar_backdrop_color transparent;
+@define-color accent_bg_color {{accent}};
+@define-color accent_fg_color {{on_accent}};
+@define-color accent_color {{highlight}};
+:root {
+  --window-bg-color: {{glass}};
+  --headerbar-bg-color: transparent; --headerbar-backdrop-color: transparent;
+  --sidebar-bg-color: transparent; --sidebar-backdrop-color: transparent;
+  --secondary-sidebar-bg-color: transparent; --secondary-sidebar-backdrop-color: transparent;
+  --accent-bg-color: {{accent}}; --accent-fg-color: {{on_accent}}; --accent-color: {{highlight}}; }

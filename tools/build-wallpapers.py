@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Desenha os wallpapers (claro e escuro) com o degradê da marca Diolinux.
+"""Desenha os wallpapers (claro e escuro) com o degradê da marca Diolinux, em
+tons mais brandos que os do logo.
 
 Arte original em SVG, rasterizada em 4K. Só precisa ser executado quando a arte
 mudar; os JPG resultantes ficam versionados em wallpapers/.
@@ -21,10 +22,10 @@ def svg(m):
                                  f'L4100 2400 L-200 2400Z" fill="url(#{g})" fill-opacity="{o}"/>')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{m['bg2']}"/><stop offset="1" stop-color="{m['bg']}"/></linearGradient>
-<linearGradient id="a" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#0094ff"/><stop offset=".55" stop-color="#2361d3"/><stop offset="1" stop-color="#ff00ff"/></linearGradient>
-<linearGradient id="b" x1="0" y1="0" x2="1" y2=".2"><stop offset="0" stop-color="#2361d3"/><stop offset=".6" stop-color="#7300ff"/><stop offset="1" stop-color="#ff00ff"/></linearGradient>
-<linearGradient id="c" x1="0" y1="0" x2="1" y2=".2"><stop offset="0" stop-color="#0094ff"/><stop offset="1" stop-color="#2568ef"/></linearGradient>
-<radialGradient id="g"><stop offset="0" stop-color="#2568ef" stop-opacity=".55"/><stop offset="1" stop-color="#2568ef" stop-opacity="0"/></radialGradient>
+<linearGradient id="a" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#4a9fe0"/><stop offset=".55" stop-color="#3a6fb5"/><stop offset="1" stop-color="#b368c9"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2=".2"><stop offset="0" stop-color="#3a6fb5"/><stop offset=".6" stop-color="#6a5bb8"/><stop offset="1" stop-color="#b368c9"/></linearGradient>
+<linearGradient id="c" x1="0" y1="0" x2="1" y2=".2"><stop offset="0" stop-color="#4a9fe0"/><stop offset="1" stop-color="#3f7cc4"/></linearGradient>
+<radialGradient id="g"><stop offset="0" stop-color="#3f7cc4" stop-opacity=".55"/><stop offset="1" stop-color="#3f7cc4" stop-opacity="0"/></radialGradient>
 </defs><rect width="{W}" height="{H}" fill="url(#bg)"/>
 <ellipse cx="2900" cy="700" rx="1500" ry="1100" fill="url(#g)"/>
 <g fill="none" stroke="url(#a)" stroke-opacity="{m['ring']}"><circle cx="2870" cy="800" r="520" stroke-width="3"/><circle cx="2870" cy="800" r="700" stroke-width="2"/><circle cx="2870" cy="800" r="900" stroke-width="1.5"/></g>

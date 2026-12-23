@@ -25,8 +25,14 @@ THEMES = {"light": "Diolinux", "dark": "Diolinux-Dark"}
 # origem no projeto -> destino; temas e ícones são gerados à parte.
 COPIES = {f"extension/{UUID}": DATA / "cinnamon/extensions" / UUID, f"applet/{MENU}": DATA / "cinnamon/applets" / MENU,
           "fonts": DATA / "fonts/diolinux", "wallpapers": DATA / "backgrounds/diolinux"}
-INSTALLED = [DATA / "themes/Diolinux", DATA / "themes/Diolinux-Dark", DATA / "icons/Diolinux", *COPIES.values()]
-GTK_CSS = CONFIG / "gtk-3.0/gtk.css"
+HOME = pathlib.Path.home()
+# ~/.themes, e não ~/.local/share/themes: é o único local que o GTK dentro de um
+# Flatpak também procura.
+INSTALLED = [HOME / ".themes/Diolinux", HOME / ".themes/Diolinux-Dark", DATA / "icons/Diolinux", *COPIES.values()]
+GTK3_CSS, GTK4_CSS = CONFIG / "gtk-3.0/gtk.css", CONFIG / "gtk-4.0/gtk.css"
+# Permissão de leitura para os Flatpaks, inclusive os instalados no futuro.
+FLATPAK_OVERRIDE = DATA / "flatpak/overrides/global"
+FLATPAK_PATHS = ["~/.themes:ro", "xdg-config/gtk-3.0:ro", "xdg-config/gtk-4.0:ro"]
 COLORS_DIR = pathlib.Path("/usr/share/folder-color-switcher/colors.d")
 MARK = ("/* >>> diolinux-theme */\n", "/* <<< diolinux-theme */\n")
 
@@ -36,7 +42,7 @@ KEYS = [(CINNAMON, k) for k in ("enabled-extensions", "enabled-applets", "panels
     ("org.cinnamon.theme", "name"), (IFACE, "gtk-theme"), (IFACE, "icon-theme"), (IFACE, "font-name"),
     ("org.cinnamon.desktop.wm.preferences", "titlebar-font"), ("org.nemo.desktop", "font"),
     ("org.cinnamon.desktop.background", "picture-uri"), ("org.x.apps.portal", "color-scheme")]
-CENTERED = (MENU, "separator@cinnamon.org", "grouped-window-list@cinnamon.org")
+WINDOW_LIST = "grouped-window-list@cinnamon.org"
 PANEL_HEIGHT = 58
 ICON_SIZE = 32
 
@@ -77,22 +83,50 @@ def restore_backup():
             s.set_value(key, GLib.Variant.parse(None, value, None, None)) if value else s.reset(key)
 
 
-def set_user_css(css):
-    """Mantém nosso bloco no gtk.css do usuário sem tocar no resto dele."""
-    text = GTK_CSS.read_text() if GTK_CSS.exists() else ""
+def set_user_css(path, css):
+    """Mantém nosso bloco em um gtk.css do usuário sem tocar no resto dele."""
+    text = path.read_text() if path.exists() else ""
     if MARK[0] in text and MARK[1] in text:
         text = text[:text.index(MARK[0])] + text[text.index(MARK[1]) + len(MARK[1]):]
     if css:
         text += MARK[0] + css + MARK[1]
     if text:
-        GTK_CSS.parent.mkdir(parents=True, exist_ok=True)
-        GTK_CSS.write_text(text)
-    elif GTK_CSS.exists():
-        GTK_CSS.unlink()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    elif path.exists():
+        path.unlink()
+
+
+def set_flatpak_access(enable):
+    """Acrescenta ou retira só as nossas entradas das permissões globais."""
+    if enable and not shutil.which("flatpak"):
+        return
+    keys = GLib.KeyFile()
+    if FLATPAK_OVERRIDE.exists():
+        keys.load_from_file(str(FLATPAK_OVERRIDE), GLib.KeyFileFlags.KEEP_COMMENTS)
+    elif not enable:
+        return
+    try:
+        current = [p for p in keys.get_string("Context", "filesystems").split(";") if p]
+    except GLib.Error:
+        current = []
+    paths = [p for p in current if p not in FLATPAK_PATHS] + (FLATPAK_PATHS if enable else [])
+    if paths:
+        keys.set_string("Context", "filesystems", ";".join(paths) + ";")
+    elif current:
+        keys.remove_key("Context", "filesystems")
+        if not keys.get_keys("Context")[0]:
+            keys.remove_group("Context")
+    if keys.get_groups()[0]:
+        FLATPAK_OVERRIDE.parent.mkdir(parents=True, exist_ok=True)
+        keys.save_to_file(str(FLATPAK_OVERRIDE))
+    else:
+        FLATPAK_OVERRIDE.unlink(missing_ok=True)
 
 
 def set_mode(mode):
     theme = THEMES[mode]
+    set_user_css(GTK4_CSS, (STATE / f"gtk4-{mode}.css").read_text())
     put("org.cinnamon.theme", "name", theme)
     put(IFACE, "gtk-theme", theme)
     put("org.x.apps.portal", "color-scheme", f"prefer-{mode}")
@@ -101,18 +135,19 @@ def set_mode(mode):
 
 
 def set_layout():
-    """Troca o menu, centraliza-o com as janelas e aumenta o painel principal."""
+    """Menu à esquerda, janelas no centro e painel principal mais alto."""
     s = Gio.Settings.new(CINNAMON)
-    applets, order = [], 0
+    applets = []
     for entry in s.get_strv("enabled-applets"):
         parts = entry.split(":")
         if parts[3] == "menu@cinnamon.org":
             parts[3] = MENU
-        if parts[0] == "panel1" and parts[1] == "left" and parts[3] in CENTERED:
-            if parts[3].startswith("separator"):
-                continue
-            parts[1], parts[2] = "center", str(order)
-            order += 1
+        if parts[0] == "panel1" and parts[3] == MENU:
+            parts[1:3] = "left", "0"
+        elif parts[0] == "panel1" and parts[3] == WINDOW_LIST:
+            parts[1:3] = "center", "0"
+        elif parts[:2] == ["panel1", "left"] and parts[3] == "separator@cinnamon.org":
+            continue    # separava o menu das janelas, que agora estão no centro
         applets.append(":".join(parts))
     s.set_strv("enabled-applets", applets)
     s.set_strv("panels-height", [f"1:{PANEL_HEIGHT}" if h.startswith("1:") else h for h in s.get_strv("panels-height")])
@@ -123,14 +158,36 @@ def set_layout():
     s.set_string("panel-zone-icon-sizes", json.dumps(sizes))
 
 
+def refresh_session():
+    """Faz um Cinnamon em execução recarregar o que já estava ativo antes."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        call = lambda method, args=None: bus.call_sync("org.Cinnamon", "/org/Cinnamon", "org.Cinnamon", method,
+                                                       args, None, Gio.DBusCallFlags.NO_AUTO_START, 10000, None)
+        for uuid, kind in ((UUID, "EXTENSION"), (MENU, "APPLET")):
+            if uuid in call("GetRunningXletUUIDs", GLib.Variant("(s)", (kind.lower(),))).unpack()[0]:
+                call("ReloadXlet", GLib.Variant("(ss)", (uuid, kind)))
+        call("ReloadTheme")
+    except GLib.Error:
+        pass    # Cinnamon não está em execução (ex.: instalação por outro terminal)
+
+
 def install(mode):
     save_backup()
     subprocess.run([sys.executable, ROOT / "tools/build-theme.py", DATA], check=True, stdout=subprocess.DEVNULL)
+    for name in THEMES.values():    # o gerador cria themes/ e icons/ em DATA
+        target = HOME / ".themes" / name
+        target.parent.mkdir(exist_ok=True)
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.move(DATA / "themes" / name, target)
+    for mode_name in THEMES:
+        shutil.move(DATA / f"gtk4-{mode_name}.css", STATE / f"gtk4-{mode_name}.css")
     for src, dest in COPIES.items():
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(ROOT / src, dest)
     subprocess.run(["fc-cache", "-f", DATA / "fonts"], check=False)
-    set_user_css((ROOT / "theme/user-gtk-3.0.css").read_text())
+    set_user_css(GTK3_CSS, (ROOT / "theme/user-gtk-3.0.css").read_text())
+    set_flatpak_access(True)
     shutil.copy2(__file__, STATE / "installer.py")    # permite alternar e remover depois
 
     put(IFACE, "icon-theme", "Diolinux")
@@ -141,11 +198,15 @@ def install(mode):
     set_layout()
     s = Gio.Settings.new(CINNAMON)
     s.set_strv("enabled-extensions", [e for e in s.get_strv("enabled-extensions") if e != UUID] + [UUID])
+    Gio.Settings.sync()
+    refresh_session()
 
 
 def uninstall():
     restore_backup()
-    set_user_css("")
+    set_user_css(GTK3_CSS, "")
+    set_user_css(GTK4_CSS, "")
+    set_flatpak_access(False)
     Gio.Settings.sync()
     for path in INSTALLED + [STATE]:
         shutil.rmtree(path, ignore_errors=True)

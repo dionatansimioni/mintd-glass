@@ -6,10 +6,13 @@ const AppFavorites = imports.ui.appFavorites;
 const CMenu = imports.gi.CMenu;
 const Cinnamon = imports.gi.Cinnamon;
 const Clutter = imports.gi.Clutter;
+const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
 const Gtk = imports.gi.Gtk;
 const GnomeSession = imports.misc.gnomeSession;
+const FileUtils = imports.misc.fileUtils;
 const Main = imports.ui.main;
+const Mainloop = imports.mainloop;
 const PopupMenu = imports.ui.popupMenu;
 const Settings = imports.ui.settings;
 const St = imports.gi.St;
@@ -72,7 +75,7 @@ function makeButton(styleClass, icon, text, { vertical = false, onClick, onSecon
     if (text) box.add(labels, { expand: true, x_fill: true, y_fill: false, y_align: St.Align.MIDDLE });
     button.set_child(box);
     button.set_accessible_name(text || '');
-    button.connect('clicked', (b, which) => which === 3 && onSecondary ? onSecondary() : onClick());
+    button.connect('clicked', (b, which) => which === 3 && onSecondary ? onSecondary(button) : onClick());
     return button;
 }
 
@@ -89,6 +92,7 @@ class DiolinuxMenu extends Applet.IconApplet {
         this.settings.bind('columns', 'columns', () => this._loadFavorites());
 
         this._session = new GnomeSession.SessionManager();
+        this._context = null;
         this._category = null;
         this._rows = [];
         this._selected = null;
@@ -174,13 +178,90 @@ class DiolinuxMenu extends Applet.IconApplet {
         app.open_new_window(-1);
     }
 
-    _toggleFavorite(app) {
-        let id = app.get_id();
-        if (this._favorites.isFavorite(id)) this._favorites.removeFavorite(id);
-        else this._favorites.addFavorite(id);
+    // Mesmas opções do menu original, abertas logo abaixo do item clicado.
+    _openContext(app, source) {
+        let again = this._context && this._context.source === source;
+        this._closeContext();
+        if (again) return;
+
+        let menu = new PopupMenu.PopupSubMenu(source);
+        let add = (icon, label, action, keepOpen = false) => {
+            let item = new PopupMenu.PopupIconMenuItem(label, icon, St.IconType.SYMBOLIC, { focusOnHover: false });
+            item.connect('activate', () => {
+                this._closeContext();
+                if (!keepOpen) this.menu.close();
+                action();
+                return true;
+            });
+            menu.addMenuItem(item);
+        };
+        let info = app.get_app_info(), id = app.get_id(), path = info.get_filename();
+
+        for (let action of info.list_actions())
+            add(Util.getDesktopActionIcon(action) || 'xsi-go-next', info.get_action_name(action),
+                () => info.launch_action(action, global.create_app_launch_context()));
+        if (Main.gpu_offload_supported)
+            add('xsi-cpu', _("Run with dedicated GPU"), () => app.launch_offloaded(0, [], -1));
+        if (this._favorites.isFavorite(id))
+            add('xsi-starred', _("Remove from favorites"), () => this._favorites.removeFavorite(id), true);
+        else
+            add('xsi-non-starred', _("Add to favorites"), () => this._favorites.addFavorite(id), true);
+        add('xsi-list-add', _("Add to panel"), () => this._addToPanel(id));
+        if (path) {
+            add('xsi-computer', _("Add to desktop"), () => this._addToDesktop(path));
+            add('xsi-document-properties', _("Properties"),
+                () => Util.spawn(['cinnamon-desktop-editor', '-mlauncher', '-o' + path]));
+            if (GLib.file_test('/usr/bin/cinnamon-remove-application', GLib.FileTest.EXISTS))
+                add('xsi-edit-delete', _("Uninstall"), () => Util.spawn(['/usr/bin/cinnamon-remove-application', path]));
+        }
+
+        // Nos favoritos, o menu entra abaixo da linha; na lista, abaixo do app.
+        let anchor = source.get_parent() === this._appsBox ? source : source.get_parent();
+        anchor.get_parent().insert_child_above(menu.actor, anchor);
+        this._context = { menu, source };
+        menu.open(false);
+    }
+
+    _closeContext() {
+        if (!this._context) return;
+        let { menu } = this._context;
+        this._context = null;
+        menu.close(false);
+        // O item ainda está tratando o clique; destruir só depois.
+        Mainloop.idle_add(() => { menu.destroy(); return false; });
+    }
+
+    _addToPanel(id) {
+        let { Roles } = Main.AppletManager;
+        if (!Main.AppletManager.get_role_provider_exists(Roles.PANEL_LAUNCHER)) {
+            let next = global.settings.get_int('next-applet-id');
+            global.settings.set_int('next-applet-id', next + 1);
+            global.settings.set_strv('enabled-applets',
+                [...global.settings.get_strv('enabled-applets'), `panel1:center:0:panel-launchers@cinnamon.org:${next}`]);
+        }
+        let tries = 10;    // o applet recém-adicionado leva um instante para carregar
+        Mainloop.timeout_add(100, () => {
+            let launcher = Main.AppletManager.get_role_provider(Roles.PANEL_LAUNCHER);
+            if (launcher) launcher.acceptNewLauncher(id);
+            return !launcher && --tries > 0;
+        });
+    }
+
+    _addToDesktop(path) {
+        let file = Gio.file_new_for_path(path);
+        let desktop = FileUtils.getUserDesktopDir();
+        if (!desktop) return;
+        let target = Gio.file_new_for_path(`${desktop}/${file.get_basename()}`);
+        try {
+            file.copy(target, Gio.FileCopyFlags.NONE, null, null);
+            FileUtils.changeModeGFile(target, 755);
+        } catch (e) {
+            global.logError(e);
+        }
     }
 
     _loadFavorites() {
+        this._closeContext();
         this._favoritesBox.destroy_all_children();
         let apps = AppFavorites.getAppFavorites().getFavorites();
         let row = null, cell = Math.floor((WIDTH - 36) / this.columns) * global.ui_scale;
@@ -190,7 +271,7 @@ class DiolinuxMenu extends Applet.IconApplet {
                 this._favoritesBox.add(row);
             }
             let button = makeButton('diolinux-menu-favorite', app.create_icon_texture(FAVORITE_ICON), app.get_name(), {
-                vertical: true, onClick: () => this._launch(app), onSecondary: () => this._toggleFavorite(app) });
+                vertical: true, onClick: () => this._launch(app), onSecondary: source => this._openContext(app, source) });
             button.set_width(cell);
             row.add(button);
         });
@@ -199,6 +280,7 @@ class DiolinuxMenu extends Applet.IconApplet {
     }
 
     _loadApps() {
+        this._closeContext();
         this._appsBox.destroy_all_children();
         this._categoriesBox.destroy_all_children();
         this._selected = null;
@@ -206,7 +288,7 @@ class DiolinuxMenu extends Applet.IconApplet {
 
         this._rows = apps.map(({ app, categories: cats }) => {
             let button = makeButton('diolinux-menu-app', app.create_icon_texture(APP_ICON), app.get_name(), {
-                description: app.get_description(), onClick: () => this._launch(app), onSecondary: () => this._toggleFavorite(app) });
+                description: app.get_description(), onClick: () => this._launch(app), onSecondary: source => this._openContext(app, source) });
             this._appsBox.add(button, { x_fill: true });
             let row = { app, button, cats, name: normalize(app.get_name()),
                         text: normalize([app.get_name(), app.get_description(), app.get_keywords(), app.get_id()].join(' ')) };
@@ -228,6 +310,7 @@ class DiolinuxMenu extends Applet.IconApplet {
 
     // Mostra os apps da categoria ou, havendo busca, os que casam com ela.
     _filter() {
+        this._closeContext();
         let words = this._query.split(/\s+/).filter(w => w);
         for (let row of this._rows)
             row.button.visible = words.length ? words.every(w => row.text.includes(w))

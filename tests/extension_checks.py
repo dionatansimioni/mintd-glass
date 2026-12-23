@@ -50,28 +50,38 @@ def is_red(p):
 
 
 def corner_cut(img, f):
-    """Pixels recortados em cada canto (12x12). Raio 12 tira ~31 dos 144."""
-    x, y, w, h = f
+    """Fração recortada em cada canto, em 12x12 px lógicos. Raio 12 tira ~21%."""
+    k = img.width / STAGE_WIDTH    # a captura tem mais pixels em telas com escala
+    x, y, w, h = [round(v * k) for v in f]
+    n = round(12 * k)
     corners = [(x, y, 1, 1), (x + w - 1, y, -1, 1), (x, y + h - 1, 1, -1), (x + w - 1, y + h - 1, -1, -1)]
-    return [sum(img.getpixel((a + i * dx, b + j * dy))[0] < 200 for i in range(12) for j in range(12)) for a, b, dx, dy in corners]
+    return [round(100 * sum(img.getpixel((a + i * dx, b + j * dy))[0] < 200 for i in range(n) for j in range(n)) / n ** 2)
+            for a, b, dx, dy in corners]
 
 
 def good_cut(cuts):
-    return all(22 <= c <= 40 for c in cuts) and max(cuts) - min(cuts) <= 4
+    return all(15 <= c <= 30 for c in cuts) and max(cuts) - min(cuts) <= 4
 
+
+STAGE_WIDTH = int(js("global.stage.width"))
 
 app = subprocess.Popen([sys.executable, "-I", ROOT / "tests/square_window.py"])
 try:
     check("extensão carregada", js("imports.ui.extensionSystem.runningExtensions.join()") == UUID)
     check("janela de teste mapeada", wait(f"!!({FIND})"))
     time.sleep(0.5)
-    js(f"({FIND}).meta_window.move_frame(false,500,120);1")
+    js(f"({FIND}).meta_window.move_resize_frame(false,500,120,400,348);1")    # múltiplos de 4: exatos em 125%
     time.sleep(0.5)
     if GROUP in ("tudo", "janelas"):
         frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
-        print("     efeito:", js(f"JSON.stringify(({FIND}).get_first_child().get_effect('{EFFECT}').last)"), "janela:", frame)
+        print("     efeito:", js(f"JSON.stringify(({FIND}).get_children().find(c=>c.toString().includes('MetaSurfaceActor')).get_effect('{EFFECT}').last)"), "janela:", frame)
         state = corner_cut(shot("cantos"), frame)
         check("quatro cantos recortados (raio 12)", good_cut(state), state)
+
+        img = shot("cantos")
+        k = img.width / STAGE_WIDTH
+        green = [img.getpixel((round((frame[0] + dx) * k), round((frame[1] + dy) * k))) for dx, dy in ((-0.5, -0.5), (frame[2] + 0.2, frame[3] + 0.2))]
+        check("contorno de quina reta removido", all(g[1] < 200 or g[1] - g[0] < 100 for g in green), green)
 
         js(f"({FIND}).meta_window.move_resize_frame(false,520,140,500,360);1")
         time.sleep(0.6)
@@ -89,10 +99,27 @@ try:
         check("quatro cantos recortados em app X11", good_cut(state), f"{state} {frame}")
         x11.terminate()
 
+        # Na quina da barra flutuante só pode haver wallpaper, sem resto de canto reto.
+        panel = "imports.ui.main.getPanels().find(p=>p)"
+        img = shot("painel")
+        k = img.width / STAGE_WIDTH
+        px, py, pw, ph = json.loads(js(f"JSON.stringify([{panel}.x,{panel}.y,{panel}.width,{panel}.height])"))
+        at = lambda dx, dy: img.getpixel((round((px + dx) * k), round((py + dy) * k)))
+        for name, inside, outside in (("superior esquerda", (9.5, 9.5), (6, 6)), ("inferior esquerda", (9.5, ph - 10.5), (6, ph - 6)),
+                                      ("superior direita", (pw - 10.5, 9.5), (pw - 6, 6)), ("inferior direita", (pw - 10.5, ph - 10.5), (pw - 6, ph - 6))):
+            diff = max(abs(a - b) for a, b in zip(at(*inside), at(*outside)))
+            check(f"quina {name} do painel limpa", diff <= 24, f"{at(*inside)} x {at(*outside)}")
+
+        docked = f"{panel}.has_style_class_name('diolinux-docked')"
+        check("painel flutua sem janela maximizada", js(docked) == "false")
         js(f"({FIND}).meta_window.maximize(3);1")
-        check("maximizada fica reta", wait(f"!({FIND}).get_first_child().get_effect('{EFFECT}')"))
+        check("painel encosta com janela maximizada", wait(docked))
+        time.sleep(0.4)
+        shot("encostado")
+        check("maximizada fica reta", wait(f"!({FIND}).get_children().find(c=>c.toString().includes('MetaSurfaceActor')).get_effect('{EFFECT}')"))
         js(f"({FIND}).meta_window.unmaximize(3);1")
-        check("restaurada volta a arredondar", wait(f"!!({FIND}).get_first_child().get_effect('{EFFECT}')"))
+        check("painel volta a flutuar", wait(f"!{docked}"))
+        check("restaurada volta a arredondar", wait(f"!!({FIND}).get_children().find(c=>c.toString().includes('MetaSurfaceActor')).get_effect('{EFFECT}')"))
 
     nemo = 'global.get_window_actors().find(a=>a.meta_window.get_wm_class()=="nemo")'
     files = subprocess.Popen(["nemo", "--no-desktop", "/usr/share"], stderr=subprocess.DEVNULL)
@@ -100,13 +127,14 @@ try:
     js(f"({nemo}).meta_window.move_resize_frame(false,60,60,820,560);1")
     time.sleep(1)
     check("Nemo tem blur abaixo da superfície", js(f"var k=({nemo}).get_children();k.length==2&&k[1].toString().includes('MetaSurfaceActor')") == "true")
-    check("janela opaca não recebe blur", js(f"({FIND}).get_n_children()==1") == "true")
+    check("toda janela recebe blur", js(f"({FIND}).get_n_children()==2") == "true")
     # O efeito de cantos não pode mudar a cor de uma janela translúcida.
     fx = f"({nemo}).get_children()[1]"
-    a = shot("nemo").getpixel((80, 480))
+    spot = tuple(round(v * shot("nemo").width / STAGE_WIDTH) for v in (80, 480))
+    a = shot("nemo").getpixel(spot)
     js(f"var e={fx}.get_effect('{EFFECT}');e.enabled=false;1")
     time.sleep(0.3)
-    b = shot("nemo-sem-efeito").getpixel((80, 480))
+    b = shot("nemo-sem-efeito").getpixel(spot)
     js("e.enabled=true;1")
     check("cantos preservam a cor do vidro", max(abs(x - y) for x, y in zip(a, b)) <= 3, f"{a} x {b}")
 
@@ -120,7 +148,9 @@ try:
         js("menu.get_child().opacity=0;1")
         time.sleep(0.4)
         x, y, w, h = json.loads(js("JSON.stringify([menu.x,menu.y,menu.width,menu.height])"))
-        px = shot("menu-vazio").convert("L").crop((int(x) + 20, int(y) + 20, int(x + w) - 20, int(y + h) - 20))
+        img = shot("menu-vazio")
+        k = img.width / STAGE_WIDTH
+        px = img.convert("L").crop([round(v * k) for v in (x + 20, y + 20, x + w - 20, y + h - 20)])
         sharp = ImageChops.difference(px, ImageChops.offset(px, 1, 0)).crop((1, 0, px.width, px.height)).getextrema()[1]
         check("nada nítido atrás do menu", sharp <= 8, f"maior salto entre pixels vizinhos: {sharp}")
         js("menu.get_child().opacity=255;1")
@@ -131,13 +161,19 @@ try:
         time.sleep(0.2)
         found = js("ap._visibleRows().map(r=>r.app.get_id()).join()")
         check("busca encontra e seleciona a Calculadora", "Calculator" in found and "Calculator" in js("ap._selected.app.get_id()"), found)
+        js("ap._entry.set_text('');ap._openContext(ap._selected?ap._selected.app:ap._rows[0].app,ap._rows[0].button);1")
+        time.sleep(0.4)
+        shot("contexto")
+        items = int(js("ap._context.menu.numMenuItems"))
+        check("menu de contexto completo", items >= 5, f"{items} opções")
+        js("ap._closeContext();1")
         js("menu._delegate.close(false);1"); before = js(count)
         js("for(let i=0;i<30;i++){menu._delegate.open(false);menu._delegate.close(false)};1")
         check("abrir/fechar o menu 30x não acumula atores", js(count) == before, f"{before} -> {js(count)}")
 
     js("imports.gi.Gio.Settings.new('org.cinnamon').set_strv('enabled-extensions',[]);1")
     check("desativar remove a extensão", wait("imports.ui.extensionSystem.runningExtensions.length==0"))
-    check("desativar remove os cantos", js(f"!({FIND}).get_first_child().get_effect('{EFFECT}')") == "true")
+    check("desativar remove os cantos", js(f"!({FIND}).get_children().find(c=>c.toString().includes('MetaSurfaceActor')).get_effect('{EFFECT}')") == "true")
     left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.get_effects().length).length")
     check("desativar remove os blurs", left == "0", left)
 

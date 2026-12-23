@@ -24,15 +24,18 @@ cleanup() {
   echo "Aviso: não foi possível apagar $NEST_DIR" >&2
 }
 trap cleanup EXIT
-mkdir -p "$NEST_DIR"/{config,data,cache,run}
+mkdir -p "$NEST_DIR"/{config,data,cache,run,home/Desktop}
 chmod 700 "$NEST_DIR/run"
 
 NEST_TOOLS=$(cd "$(dirname "$0")" && pwd)
 export NEST_TOOLS HOST_DISPLAY="${DISPLAY:-}"
 export NEST_DIR NEST_LOG="${NEST_LOG:-$NEST_DIR/cinnamon.log}"
+# HOME também: o instalador grava em ~/.themes.
+export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" HOME="$NEST_DIR/home"
 export XDG_CONFIG_HOME="$NEST_DIR/config" XDG_DATA_HOME="$NEST_DIR/data"
 export XDG_CACHE_HOME="$NEST_DIR/cache" XDG_RUNTIME_DIR="$NEST_DIR/run"
 export MUFFIN_DEBUG_DUMMY_MODE_SPECS="${NEST_SIZE:-1280x800}"
+export MUFFIN_DEBUG_DUMMY_MONITOR_SCALES="${NEST_SCALE:-1}" MUTTER_DEBUG_DUMMY_MONITOR_SCALES="${NEST_SCALE:-1}"
 unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
 
 dbus-run-session -- bash -c '

@@ -10,10 +10,11 @@ const Cinnamon = imports.gi.Cinnamon;
 const UNPREMULTIPLY = `
             if (cogl_color_out.a > 0.0) cogl_color_out.rgb /= cogl_color_out.a;`;
 
-// O Clutter desenha o ator em uma textura 3px maior que ele: 1px à direita e
-// embaixo e o resto (2px) à esquerda e em cima; ver "enlarge_for_effects" no
-// Clutter. O tamanho real só é conhecido ao pintar.
-const END_MARGIN = 1;
+// O Clutter desenha o ator em uma textura 3px maior que ele: 2px à esquerda e
+// em cima, 1px à direita e embaixo ("enlarge_for_effects"). Em telas com
+// escala, tudo isso é multiplicado (125% é desenhado a 2x e depois reduzido).
+const START_MARGIN = 2;
+const EXTRA = 3;
 
 const TextureEffect = GObject.registerClass(
 class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
@@ -21,8 +22,7 @@ class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
         let [ok, width, height] = this.get_target_size();
         if (ok && this.last && (width !== this._texW || height !== this._texH || this._dirty)) {
             [this._texW, this._texH, this._dirty] = [width, height, false];
-            let { width: w, height: h } = this.last;
-            this._setUniforms(width, height, width - w - END_MARGIN, height - h - END_MARGIN);
+            this._setUniforms(width, height, width / (this.last.width + EXTRA));
         }
         super.vfunc_paint_target(...args);
     }
@@ -70,13 +70,15 @@ class DiolinuxBlurPass extends TextureEffect {
         this._store({ width, height, sigma, valid });
     }
 
-    _setUniforms(texW, texH, dx, dy) {
+    // scale: pixels da textura por pixel do ator.
+    _setUniforms(texW, texH, scale) {
         let { sigma, valid } = this.last;
-        this.set_uniform_float(this._step, 2, this._horizontal ? [1 / texW, 0] : [0, 1 / texH]);
+        let edge = (v, margin) => (v + START_MARGIN + margin) * scale;
+        this.set_uniform_float(this._step, 2, this._horizontal ? [scale / texW, 0] : [0, scale / texH]);
         this.set_uniform_float(this._sigma, 1, [sigma]);
         this.set_uniform_float(this._valid, 4,
-            [(valid[0] + dx + 1) / texW, (valid[1] + dy + 1) / texH,
-             (valid[2] + dx - 1) / texW, (valid[3] + dy - 1) / texH]);
+            [edge(valid[0], 1) / texW, edge(valid[1], 1) / texH,
+             edge(valid[2], -1) / texW, edge(valid[3], -1) / texH]);
     }
 });
 
@@ -88,22 +90,26 @@ class DiolinuxRoundedCorners extends TextureEffect {
         this._size = this.get_uniform_location('actor_size');
         this._bounds = this.get_uniform_location('bounds');
         this._radius = this.get_uniform_location('radius');
+        this._unit = this.get_uniform_location('unit');    // 1px lógico, em pixels da textura
     }
 
     vfunc_build_pipeline() {
         this.add_glsl_snippet(Cinnamon.SnippetHook.FRAGMENT,
-            'uniform vec2 actor_size;\nuniform vec4 bounds;\nuniform float radius;\n', `
+            'uniform vec2 actor_size;\nuniform vec4 bounds;\nuniform float radius;\nuniform float unit;\n', `
             vec2 p = cogl_tex_coord_in[0].xy * actor_size;
-            if (p.x > bounds.x && p.x < bounds.z && p.y > bounds.y && p.y < bounds.w) {
-                vec2 c = clamp(p, bounds.xy + radius, bounds.zw - radius);
+            // Só as quatro quinas interessam, com 1px a mais: há apps que
+            // contornam a janela com uma linha de quina reta.
+            vec2 c = clamp(p, bounds.xy + radius, bounds.zw - radius);
+            vec2 o = max(bounds.xy - p, p - bounds.zw);
+            if (p.x != c.x && p.y != c.y && max(o.x, o.y) < 1.5 * unit) {
                 float d = distance(p, c) - radius;
                 float keep = clamp(0.5 - d, 0.0, 1.0);
                 if (keep < 1.0) {
                     // Continua a sombra da janela para dentro do recorte: usa o
                     // pixel à mesma distância da borda, logo acima ou abaixo.
-                    float y = p.y < c.y ? bounds.y - 1.0 - d : bounds.w + 1.0 + d;
-                    vec4 shadow = texture2D(cogl_sampler0, vec2(p.x, y) / actor_size);
-                    if (y < 2.0 || y > actor_size.y - 2.0) shadow = vec4(0.0);
+                    float y = p.y < c.y ? bounds.y - 2.0 * unit - d : bounds.w + 2.0 * unit + d;
+                    vec4 shadow = texture2D(cogl_sampler0, vec2(c.x, y) / actor_size);
+                    if (y < 2.0 * unit || y > actor_size.y - 2.0 * unit) shadow = vec4(0.0);
                     cogl_color_out = mix(shadow, cogl_color_out, keep);
                 }
             }${UNPREMULTIPLY}`, false);
@@ -114,10 +120,11 @@ class DiolinuxRoundedCorners extends TextureEffect {
         this._store({ width, height, bounds, radius });
     }
 
-    _setUniforms(texW, texH, dx, dy) {
-        let { bounds: [l, t, r, b], radius } = this.last;
+    _setUniforms(texW, texH, scale) {
+        let { bounds, radius } = this.last;
         this.set_uniform_float(this._size, 2, [texW, texH]);
-        this.set_uniform_float(this._bounds, 4, [l + dx, t + dy, r + dx, b + dy]);
-        this.set_uniform_float(this._radius, 1, [radius]);
+        this.set_uniform_float(this._bounds, 4, bounds.map(v => (v + START_MARGIN) * scale));
+        this.set_uniform_float(this._radius, 1, [radius * scale]);
+        this.set_uniform_float(this._unit, 1, [scale]);
     }
 });

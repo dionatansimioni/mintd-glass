@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Testa a extensão em Cinnamons aninhados e isolados. Os grupos "janelas" e
 # "menu" rodam em paralelo, cada um na sua sessão.
-# SHOT_DIR=pasta guarda as capturas.
+# NEST_SCALE=1.25 testa com escala fracionada. SHOT_DIR=pasta guarda as capturas.
 cd "$(dirname "$0")/.."
 export NEST_SETUP=${NEST_SETUP:-$PWD/tests/nested-setup.sh}
 out=$(mktemp -d); trap 'rm -rf -- "$out"' EXIT

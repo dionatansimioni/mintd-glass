@@ -39,14 +39,23 @@ def panel_svg(colors):
             f'stroke="{edge}" stroke-opacity="{ea}"/></svg>\n')
 
 
-def item_svg(colors, fill, line):
-    """Realce de um item do painel, recuado 12px em cima e embaixo."""
-    box = ""
+def item_svg(colors, fill, mark):
+    """Realce de um item do painel, recuado 11px em cima e embaixo.
+
+    O indicador usa a cor do texto, que contrasta com o vidro sobre qualquer
+    wallpaper, e muda de forma: ponto (aberto) ou traço (em foco).
+    """
+    box = dot = ""
     if fill:
         rgb, a = split_alpha(colors[fill])
-        box = f'<rect x="1" y="12" width="28" height="34" rx="9" fill="{rgb}" fill-opacity="{a}"/>'
-    mark = f'<rect x="1" y="47" width="28" height="2" rx="1" fill="{colors["highlight"]}" fill-opacity="{line}"/>' if line else ""
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="58">{box}{mark}</svg>\n'
+        box = f'<rect x="1" y="11" width="38" height="34" rx="9" fill="{rgb}" fill-opacity="{a}"/>'
+    if mark:
+        dot = f'<rect x="{20 - mark / 2}" y="46" width="{mark}" height="3" rx="1.5" fill="{colors["mark"]}"/>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="58">{box}{dot}</svg>\n'
+
+
+def gtk4_css(mode):
+    return render((ROOT / "theme/gtk-4.0-user.css").read_text(), PALETTE[mode])
 
 
 # Apps do próprio Mint, Cinnamon e GNOME ficam com o desenho do Mint-Y; os
@@ -121,10 +130,14 @@ def build(colors, dest):
     art = out / "cinnamon/diolinux"
     art.mkdir()
     (art / "panel.svg").write_text(panel_svg(colors))
-    # nome: (fundo, opacidade da linha de "em execução")
-    for name, (fill, line) in {"item": (None, 0), "item-running": (None, 0.55),
-                               "item-hover": ("hover", 0.55), "item-focus": ("pressed", 1)}.items():
-        (art / f"{name}.svg").write_text(item_svg(colors, fill, line))
+    # nome: (fundo, largura do indicador de "em execução")
+    for name, (fill, mark) in {"item": (None, 0), "item-running": (None, 6),
+                               "item-hover": ("hover", 6), "item-focus": ("pressed", 16)}.items():
+        (art / f"{name}.svg").write_text(item_svg(colors, fill, mark))
+    for f in out.glob("libadwaita-*/gtk.css"):
+        # Um só arquivo atende claro e escuro; ver gtk4_user_css.
+        f.write_text(f.read_text() + "\n" + gtk4_css("light") +
+                     "@media (prefers-color-scheme: dark) {\n" + gtk4_css("dark") + "}\n")
     (out / "index.theme").write_text(f"""[Desktop Entry]
 Type=X-GNOME-Metatheme
 Name={colors['name']}
@@ -147,3 +160,5 @@ if __name__ == "__main__":
     for colors in PALETTE.values():
         print(build(colors, dest / "themes"))
     print(build_icons(dest / "icons"))
+    for mode in PALETTE:    # para o gtk.css do usuário; o instalador troca conforme o modo
+        (dest / f"gtk4-{mode}.css").write_text(gtk4_css(mode))

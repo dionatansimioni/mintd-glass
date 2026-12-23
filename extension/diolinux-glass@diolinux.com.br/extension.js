@@ -6,6 +6,7 @@ const Settings = imports.ui.settings;
 const Me = imports.ui.extension.getCurrentExtension();
 const { BlurBehind } = Me.imports.blur;
 const { WindowDecorator } = Me.imports.windows;
+const { PanelDocker } = Me.imports.panels;
 
 let instance = null;
 
@@ -13,11 +14,12 @@ class DiolinuxGlass {
     constructor(uuid) {
         this._blurs = new Map();   // ator -> BlurBehind
         this._windows = null;
+        this._docker = new PanelDocker();
         this.settings = new Settings.ExtensionSettings(this, uuid);
         let all = () => { this._applyBlur(); this._applyWindows(); };
         this.settings.bind('blur-enabled', 'blurEnabled', all);
         this.settings.bind('blur-radius', 'blurRadius', all);
-        this.settings.bind('blur-windows', 'blurWindows', () => this._applyWindows());
+        this.settings.bind('blur-exclude', 'blurExclude', () => this._applyWindows());
         this.settings.bind('corners-enabled', 'cornersEnabled', () => this._applyWindows());
         this.settings.bind('corner-radius', 'cornerRadius', () => this._applyWindows());
         all();
@@ -38,8 +40,9 @@ class DiolinuxGlass {
     _maybeBlur(actor) {
         if (this._blurs.has(actor)) return;
         let isPanel = Main.getPanels().some(p => p && p.actor === actor);
-        let isMenu = actor.has_style_class_name && actor.has_style_class_name('menu');
-        if (!isPanel && !isMenu) return;
+        let hasClass = c => actor.has_style_class_name && actor.has_style_class_name(c);
+        let isPopup = ['menu', 'info-osd', 'osd-window'].some(hasClass) || actor.name === 'Tooltip';
+        if (!isPanel && !isPopup) return;
         this._blurs.set(actor, new BlurBehind(actor, this.blurRadius));
         actor.connect('destroy', () => {
             let blur = this._blurs.get(actor);
@@ -67,11 +70,12 @@ class DiolinuxGlass {
             cornerRadius: this.cornerRadius,
             blur: this.blurEnabled,
             blurRadius: this.blurRadius,
-            blurClasses: this.blurWindows.toLowerCase().split(',').map(c => c.trim()).filter(c => c),
+            blurExclude: this.blurExclude.toLowerCase().split(',').map(c => c.trim()).filter(c => c),
         });
     }
 
     destroy() {
+        this._docker.destroy();
         this._clearBlur();
         if (this._windows) this._windows.destroy();
         this.settings.finalize();

@@ -47,11 +47,19 @@ class Theme(unittest.TestCase):
                     with self.subTest(mode=mode, fg=fg, wall=wall[0]):
                         self.assertGreaterEqual(round(contrast(rgba(p[fg]), glass), 2), 4.5 if fg == "fg" else 3.0)
 
+    def test_tooltip_and_indicator(self):
+        for mode, p in PALETTE.items():
+            for wall in ([255, 255, 255, 1.0], [0, 0, 0, 1.0], [0, 120, 255, 1.0]):
+                self.assertGreaterEqual(contrast(rgba(p["fg"]), over(rgba(p["tooltip"]), wall)), 4.5, f"{mode} dica")
+                self.assertGreaterEqual(contrast(rgba(p["mark"]), over(rgba(p["glass"]), wall)), 3, f"{mode} indicador")
+
     def test_placeholders_and_accent(self):
         for t in self.themes:
             for f in t.rglob("*.css"):
                 text = f.read_text()
                 self.assertNotIn("{{", text, f)
+                bare = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+                self.assertEqual(bare.count("{"), bare.count("}"), f"chaves desbalanceadas em {f}")
                 self.assertNotIn("#0c75de", text.lower(), f)
 
     def test_icons(self):

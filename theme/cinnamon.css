@@ -12,6 +12,9 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
   color: {{fg}}; background-color: transparent; border: none; box-shadow: none; padding: 0 8px;
   border-image: url("diolinux/panel.svg") 26 26 26 26;
   -diolinux-inset: 8px; -diolinux-radius: 16px; }
+/* Janela maximizada (classe posta pela extensão): barra opaca até as bordas. */
+.panel-top.diolinux-docked, .panel-bottom.diolinux-docked, .panel-left.diolinux-docked, .panel-right.diolinux-docked {
+  background-color: {{surface}}; border-image: none; -diolinux-inset: 0px; -diolinux-radius: 0px; }
 .panelLeft:ltr, .panelRight:ltr { padding-left: 6px; padding-right: 6px; }
 
 .applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: 13px 1px; transition-duration: 150; }
@@ -27,16 +30,16 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
    é um SVG com recuo, em vez de background-color. */
 .grouped-window-list-item-box, .window-list-item-box, .launcher {
   color: {{fg}}; border: none; background-color: transparent; transition-duration: 150;
-  border-image: url("diolinux/item.svg") 24 12 24 12; }
+  border-image: url("diolinux/item.svg") 24 11 24 11; }
 .grouped-window-list-item-box.top, .grouped-window-list-item-box.bottom,
 .window-list-item-box.top, .window-list-item-box.bottom { border: none; }
 .grouped-window-list-item-box:active, .grouped-window-list-item-box:checked,
 .window-list-item-box:active, .window-list-item-box:checked {
-  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-running.svg") 24 12 24 12; }
+  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-running.svg") 24 11 24 11; }
 .grouped-window-list-item-box:hover, .window-list-item-box:hover, .launcher:hover {
-  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-hover.svg") 24 12 24 12; }
+  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-hover.svg") 24 11 24 11; }
 .grouped-window-list-item-box:focus, .window-list-item-box:focus {
-  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-focus.svg") 24 12 24 12; }
+  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-focus.svg") 24 11 24 11; }
 
 /* ---- Menus ---- */
 .menu, .menu-top, .menu-bottom, .menu-left, .menu-right {
@@ -50,6 +53,7 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 .popup-menu-item:active { color: {{on_accent}}; background-color: {{accent}}; }
 .popup-menu-item:insensitive, .popup-inactive-menu-item:insensitive { color: {{fg_dim}}; }
 .popup-sub-menu { background-color: {{hover}}; border-radius: 10px; }
+.diolinux-menu .popup-sub-menu { margin: 2px 0 6px 0; padding: 4px; }
 .popup-separator-menu-item { -gradient-start: {{border}}; -gradient-end: {{border}}; }
 
 /* ---- Menu principal ---- */
@@ -106,7 +110,7 @@ stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{f
 .diolinux-menu-power:hover, .diolinux-menu-power:focus { background-color: #d61f2d; color: #ffffff; }
 
 /* ---- Avisos, dicas, OSD e alternador ---- */
-#Tooltip { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 9px; padding: 6px 11px; }
+#Tooltip { color: {{fg}}; background-color: {{tooltip}}; border: 1px solid {{glass_edge}}; border-radius: 9px; padding: 6px 11px; }
 #notification { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 16px; padding: 14px; }
 .osd-window, .info-osd, .switcher-list { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 18px; }
 .switcher-list .item-box { border-radius: 12px; }

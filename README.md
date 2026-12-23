@@ -35,9 +35,18 @@ anteriores ficam em `~/.local/share/diolinux-theme/backup.json`.
 | `tools/` | geradores e sessão aninhada para desenvolver |
 | `tests/` | `tests/run-all.sh` executa tudo |
 
+## Apps Flatpak
+
+O instalador libera, só para leitura, `~/.themes` e os `gtk.css` do usuário para
+todos os Flatpaks, inclusive os que você instalar depois. A desinstalação
+retira essa permissão.
+
 ## Limitações conhecidas
 
-- No Nemo, o blur mostra o wallpaper, e não as janelas que estão atrás.
+- O vidro vale para apps GTK3, GTK4 e libadwaita. Apps Qt, Electron e outros
+  recebem os cantos arredondados, mas mantêm as próprias cores.
+
+- Nas janelas, o blur mostra o wallpaper, e não as janelas que estão atrás.
 - Janelas maximizadas ou em tela cheia ficam com cantos retos, de propósito.
 - Só foi testado no Cinnamon 6.8 com Wayland.
 
