@@ -53,6 +53,7 @@ class DiolinuxBlurPass extends TextureEffect {
             float total = 1.0;
             for (int i = 1; i <= 16; i++) {
                 float x = float(i);
+                if (x > 2.6 * blur_sigma) break;    // daqui em diante o peso é desprezível
                 float w = exp(-0.5 * x * x / (blur_sigma * blur_sigma));
                 sum += w * texture2D(cogl_sampler0, clamp(uv + blur_step * x, blur_valid.xy, blur_valid.zw));
                 sum += w * texture2D(cogl_sampler0, clamp(uv - blur_step * x, blur_valid.xy, blur_valid.zw));
@@ -82,6 +83,44 @@ class DiolinuxBlurPass extends TextureEffect {
     }
 });
 
+// Último passo do blur: amplia a imagem reduzida até a tela e recorta os cantos.
+// Só ele roda em resolução cheia, e lê um único ponto por pixel.
+var GlassPass = GObject.registerClass(
+class DiolinuxGlassPass extends TextureEffect {
+    _init() {
+        super._init();
+        this._map = this.get_uniform_location('glass_map');
+        this._size = this.get_uniform_location('glass_size');
+        this._radius = this.get_uniform_location('glass_radius');
+        this._unit = this.get_uniform_location('glass_unit');
+    }
+
+    vfunc_build_pipeline() {
+        this.add_glsl_snippet(Cinnamon.SnippetHook.FRAGMENT,
+            'uniform vec4 glass_map;\nuniform vec2 glass_size;\nuniform float glass_radius;\nuniform float glass_unit;\n', `
+            vec2 uv = cogl_tex_coord_in[0].xy;
+            vec2 p = uv * glass_map.xy - glass_map.zw;
+            vec2 q = abs(p - glass_size * 0.5) - glass_size * 0.5 + glass_radius;
+            float d = length(max(q, 0.0)) - glass_radius;
+            cogl_color_out = vec4(texture2D(cogl_sampler0, uv).rgb, clamp(0.5 - d * glass_unit, 0.0, 1.0));`, true);
+    }
+
+    // width, height: do ator reduzido; reduction: quantas vezes foi reduzido;
+    // pad: margem dele; size: [largura, altura] do vidro na tela.
+    update(width, height, reduction, pad, size, radius) {
+        this._store({ width, height, reduction, pad, size, radius });
+    }
+
+    _setUniforms(texW, texH, scale) {
+        let { reduction, pad, size, radius } = this.last;
+        let offset = (START_MARGIN + pad) * reduction;
+        this.set_uniform_float(this._map, 4, [texW / scale * reduction, texH / scale * reduction, offset, offset]);
+        this.set_uniform_float(this._size, 2, size);
+        this.set_uniform_float(this._radius, 1, [radius]);
+        this.set_uniform_float(this._unit, 1, [scale]);
+    }
+});
+
 // Recorta os pixels que estão dentro de `bounds`, mas fora da curva dos cantos. O que está fora de `bounds` (sombra CSD) fica intacto.
 var RoundedCorners = GObject.registerClass(
 class DiolinuxRoundedCorners extends TextureEffect {
@@ -91,6 +130,13 @@ class DiolinuxRoundedCorners extends TextureEffect {
         this._bounds = this.get_uniform_location('bounds');
         this._radius = this.get_uniform_location('radius');
         this._unit = this.get_uniform_location('unit');    // 1px lógico, em pixels da textura
+    }
+
+    // Nas cópias que o blur desenha o recorte não se nota, e custaria uma
+    // textura em tamanho cheio para cada cópia.
+    vfunc_paint(...args) {
+        if (this.actor.is_in_clone_paint()) this.actor.continue_paint(args[args.length - 2]);
+        else super.vfunc_paint(...args);
     }
 
     vfunc_build_pipeline() {

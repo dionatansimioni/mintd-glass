@@ -46,7 +46,6 @@ retira essa permissão.
 - O vidro vale para apps GTK3, GTK4 e libadwaita. Apps Qt, Electron e outros
   recebem os cantos arredondados, mas mantêm as próprias cores.
 
-- Nas janelas, o blur mostra o wallpaper, e não as janelas que estão atrás.
 - Janelas maximizadas ou em tela cheia ficam com cantos retos, de propósito.
 - Só foi testado no Cinnamon 6.8 com Wayland.
 

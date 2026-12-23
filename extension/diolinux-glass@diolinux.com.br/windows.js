@@ -15,7 +15,12 @@ var WindowDecorator = class {
         this._opts = options;
         this._windows = new Map();   // MetaWindowActor -> { win, winIds, actorIds, blur }
         this._mapId = global.window_manager.connect('map', (wm, actor) => this._track(actor));
+        this._stackId = global.display.connect('restacked', () => this._eachBlur(b => b.restack()));
         global.get_window_actors().forEach(a => this._track(a));
+    }
+
+    _eachBlur(callback) {
+        this._windows.forEach(data => { if (data.blur) callback(data.blur); });
     }
 
     _track(actor) {
@@ -48,6 +53,7 @@ var WindowDecorator = class {
     _sync(actor) {
         let { win, blur } = this._windows.get(actor);
         if (blur) blur.sync();
+        this._eachBlur(b => b.syncLayer(actor));
         let surface = this._surface(actor);
         if (!surface || !this._opts.corners) return;
         let effect = surface.get_effect(NAME);
@@ -71,6 +77,7 @@ var WindowDecorator = class {
         let data = this._windows.get(actor);
         if (!data) return;
         this._windows.delete(actor);
+        this._eachBlur(b => b.dropLayer(actor));
         data.winIds.forEach(id => data.win.disconnect(id));
         if (data.blur) data.blur.destroy(destroyed);
         if (destroyed) return;
@@ -81,6 +88,7 @@ var WindowDecorator = class {
 
     destroy() {
         global.window_manager.disconnect(this._mapId);
+        global.display.disconnect(this._stackId);
         [...this._windows.keys()].forEach(a => this._untrack(a));
     }
 };

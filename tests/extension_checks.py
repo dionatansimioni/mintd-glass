@@ -174,7 +174,7 @@ try:
     js("imports.gi.Gio.Settings.new('org.cinnamon').set_strv('enabled-extensions',[]);1")
     check("desativar remove a extensão", wait("imports.ui.extensionSystem.runningExtensions.length==0"))
     check("desativar remove os cantos", js(f"!({FIND}).get_children().find(c=>c.toString().includes('MetaSurfaceActor')).get_effect('{EFFECT}')") == "true")
-    left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.get_effects().length).length")
+    left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.name=='diolinux-blur').length")
     check("desativar remove os blurs", left == "0", left)
 
     check("desativar remove o blur do Nemo", js(f"({nemo}).get_n_children()") == "1")
