@@ -1,0 +1,9 @@
+name: Sugestão / Idea
+description: Uma melhoria para o tema
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: O que você gostaria? / What would you like?
+    validations: { required: true }

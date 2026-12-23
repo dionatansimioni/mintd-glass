@@ -1,0 +1,20 @@
+name: Defeito / Bug
+description: Algo não funciona ou aparece errado
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que acontece? / What happens?
+      description: Uma foto da tela ajuda. Confira se ela não mostra dados pessoais. / A screenshot helps. Check it for personal data.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como repetir / Steps to reproduce
+  - type: input
+    id: version
+    attributes:
+      label: Versões / Versions
+      description: Resultado de / Output of `cinnamon --version; echo $XDG_SESSION_TYPE`
+    validations: { required: true }

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MintD Glass: a blur theme for Cinnamon</title>
+<meta name="description" content="Blur theme for Linux Mint Cinnamon: frosted glass panel, menus and windows, rounded corners, light and dark. Tema com blur, transparência e cantos arredondados para o Cinnamon.">
+<meta property="og:title" content="MintD Glass: a blur theme for Cinnamon">
+<meta property="og:description" content="Real blur, a floating panel and rounded corners for Linux Mint. Compare before and after.">
+<meta property="og:image" content="https://@OWNER_LOWER@.github.io/mintd-glass/img/social.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="img/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <h1>MintD Glass</h1>
+  <p lang="pt">Blur de verdade, painel flutuante e cantos redondos para o Cinnamon do Linux Mint. Arraste a imagem para comparar.</p><p lang="en">Real blur, a floating panel and rounded corners for Cinnamon on Linux Mint. Drag the image to compare.</p>
+  <figure class="compare" style="--pos:50%;--focus:center">
+      <img src="img/files-after-light.webp" width="1600" height="1000" alt="">
+      <img class="before" src="img/files-before-light.webp" width="1600" height="1000" alt="">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="50" data-label-pt="Comparar antes e depois: modo claro" data-label-en="Compare before and after: light mode">
+    </figure>
+</div></header>
+
+<main class="wrap">
+  <p class="note" style="margin:0 0 8px"><span lang="pt">Acima, o Mint como sai de fábrica e o MintD Glass no modo claro. Abaixo, os dois no modo escuro e com o mesmo papel de parede, para que só o tema mude.</span><span lang="en">Above: Mint out of the box and MintD Glass in light mode. Below: both in dark mode with the same wallpaper, so only the theme changes.</span></p>
+  <div id="changes">
+  <section class="change">
+    <header><h2><span lang="pt">Janelas de vidro, com blur ao vivo</span><span lang="en">Glass windows with live blur</span></h2><div><p lang="pt">As barras das janelas deixam ver o que está atrás, desfocado: o papel de parede e também as outras janelas.</p><p lang="en">Window bars show what is behind them, blurred: the wallpaper and the other windows too.</p><ul><li><span lang="pt">Vidro em apps GTK 3, GTK 4 e libadwaita, inclusive Flatpak</span><span lang="en">Glass in GTK 3, GTK 4 and libadwaita apps, Flatpaks included</span></li><li><span lang="pt">Fonte Inter em toda a interface</span><span lang="en">Inter typeface across the interface</span></li><li><span lang="pt">Barra de uso do disco legível no Nemo</span><span lang="en">A readable disk usage bar in Nemo</span></li></ul></div></header>
+    <figure class="compare" style="--pos:50%;--focus:center">
+      <img src="img/files-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/files-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="50" data-label-pt="Comparar antes e depois: janelas" data-label-en="Compare before and after: windows">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">Cantos redondos também embaixo</span><span lang="en">Rounded corners at the bottom too</span></h2><div><p lang="pt">No Mint original, muitas janelas terminam em quina reta. Aqui a curva é a mesma nos quatro cantos. Esta imagem está ampliada 8 vezes.</p><p lang="en">On stock Mint, many windows end in square corners. Here all four corners share the same curve. This image is magnified 8 times.</p><ul><li><span lang="pt">Vale para qualquer programa, não só os do Mint</span><span lang="en">Works for every app, not only the ones from Mint</span></li><li><span lang="pt">Raio ajustável nas configurações da extensão</span><span lang="en">Adjustable radius in the extension settings</span></li><li><span lang="pt">Miniaturas e Alt+Tab seguem a mesma forma</span><span lang="en">Previews and Alt+Tab follow the same shape</span></li></ul></div></header>
+    <figure class="compare" style="--pos:50%;--focus:right">
+      <img src="img/corner-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/corner-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="50" data-label-pt="Comparar antes e depois: cantos" data-label-en="Compare before and after: corners">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">Um menu que começa pela busca</span><span lang="en">A menu that starts with search</span></h2><div><p lang="pt">A busca fica no alto, os favoritos ganham uma grade com nome e ícone grande, e as categorias ficam logo abaixo.</p><p lang="en">Search comes first, favorites get a grid with names and large icons, and categories sit right below.</p><ul><li><span lang="pt">Aplicativos em lista ou em grade</span><span lang="en">Apps as a list or a grid</span></li><li><span lang="pt">Pode abrir no centro da tela</span><span lang="en">Can open in the center of the screen</span></li><li><span lang="pt">Tamanho ajustável pelo canto</span><span lang="en">Resizable by dragging the corner</span></li><li><span lang="pt">Todas as opções do clique com o botão direito</span><span lang="en">Every right-click option is there</span></li></ul></div></header>
+    <figure class="compare" style="--pos:22%;--focus:left">
+      <img src="img/menu-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/menu-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="22" data-label-pt="Comparar antes e depois: menu" data-label-en="Compare before and after: menu">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">Painel flutuante</span><span lang="en">A floating panel</span></h2><div><p lang="pt">O painel se solta das bordas, com o menu à esquerda e as janelas no centro. Os applets abrem com a mesma margem.</p><p lang="en">The panel lifts off the screen edges, with the menu on the left and windows in the center. Applets open with the same margin.</p><ul><li><span lang="pt">Indicador de janela aberta visível em qualquer papel de parede</span><span lang="en">Open-window indicator visible on any wallpaper</span></li><li><span lang="pt">Blur também nos menus e nas dicas</span><span lang="en">Blur in menus and tooltips too</span></li></ul></div></header>
+    <figure class="compare" style="--pos:80%;--focus:right">
+      <img src="img/calendar-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/calendar-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="80" data-label-pt="Comparar antes e depois: painel e applets" data-label-en="Compare before and after: panel and applets">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">Encosta quando você precisa de espaço</span><span lang="en">It docks when you need the space</span></h2><div><p lang="pt">Ao maximizar uma janela, o painel desliza até a borda e fica opaco. Ao restaurar, volta a flutuar.</p><p lang="en">Maximize a window and the panel slides to the edge and turns opaque. Restore it and the panel floats again.</p><ul><li><span lang="pt">Transição animada, sem mudar a altura da barra</span><span lang="en">Animated transition, same bar height</span></li></ul></div></header>
+    <figure class="compare" style="--pos:50%;--focus:center">
+      <img src="img/maximized-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/maximized-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="50" data-label-pt="Comparar antes e depois: janela maximizada" data-label-en="Compare before and after: maximized window">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">O terminal entra no visual</span><span lang="en">The terminal joins in</span></h2><div><p lang="pt">Fundo translúcido com blur e uma paleta de cores feita para continuar legível.</p><p lang="en">A translucent, blurred background and a color palette made to stay readable.</p><ul><li><span lang="pt">O botão de fechar acompanha a barra vermelha do modo administrador</span><span lang="en">The close button follows the red bar in administrator mode</span></li></ul></div></header>
+    <figure class="compare" style="--pos:40%;--focus:left">
+      <img src="img/terminal-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/terminal-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="40" data-label-pt="Comparar antes e depois: terminal" data-label-en="Compare before and after: terminal">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">Os mesmos detalhes em todos os apps</span><span lang="en">The same details in every app</span></h2><div><p lang="pt">Botões, campos e controles seguem uma só paleta, com um azul mais brando que o de fábrica.</p><p lang="en">Buttons, fields and controls share one palette, with a softer blue than the default.</p><ul><li><span lang="pt">Botões de janela alinhados à mesma distância da borda</span><span lang="en">Window buttons aligned at the same distance from the edge</span></li><li><span lang="pt">Janelas aparecem já no lugar certo, sem pular</span><span lang="en">Windows open in place, without jumping</span></li></ul></div></header>
+    <figure class="compare" style="--pos:28%;--focus:left">
+      <img src="img/apps-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/apps-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="28" data-label-pt="Comparar antes e depois: aplicativos" data-label-en="Compare before and after: apps">
+    </figure>
+  </section>
+  <section class="change">
+    <header><h2><span lang="pt">Configurações do sistema</span><span lang="en">System settings</span></h2><div><p lang="pt">Sem linhas divisórias pesadas, e com realce ao passar o mouse para mostrar o que é clicável.</p><p lang="en">No heavy divider lines, and a hover highlight that shows what can be clicked.</p><ul><li><span lang="pt">Opcionalmente, o tema vale também para programas de administrador</span><span lang="en">Optionally, the theme also covers administrator programs</span></li></ul></div></header>
+    <figure class="compare" style="--pos:38%;--focus:left">
+      <img src="img/settings-after.webp" width="1600" height="1000" alt="" loading="lazy">
+      <img class="before" src="img/settings-before.webp" width="1600" height="1000" alt="" loading="lazy">
+      <span class="tag l"><span lang="pt">Mint original</span><span lang="en">Stock Mint</span></span><span class="tag r">MintD Glass</span>
+      <span class="handle"></span>
+      <input type="range" min="0" max="100" value="38" data-label-pt="Comparar antes e depois: configurações" data-label-en="Compare before and after: settings">
+    </figure>
+  </section>
+  </div>
+
+  <section class="guide" id="install">
+    <h2><span lang="pt">Instalar e remover</span><span lang="en">Install and remove</span></h2>
+    <div class="steps">
+      <div class="step"><h3><span lang="pt">Instalar</span><span lang="en">Install</span></h3>
+        <p lang="pt">Cole no terminal. A senha é opcional: serve para levar o tema aos programas de administrador e às cores de pastas do Nemo.</p><p lang="en">Paste into a terminal. The password is optional: it extends the theme to administrator programs and Nemo folder colors.</p>
+        <div class="cmd"><pre>git clone https://github.com/@OWNER@/mintd-glass.git
+cd mintd-glass
+./install.sh</pre><button type="button"><span lang="pt">Copiar</span><span lang="en">Copy</span></button></div>
+        <p lang="pt">Prefere o modo claro? Use <code>./install.sh light</code>. Para trocar depois:</p><p lang="en">Prefer light mode? Use <code>./install.sh light</code>. To switch later:</p>
+        <div class="cmd"><pre>./install.sh --mode light</pre><button type="button"><span lang="pt">Copiar</span><span lang="en">Copy</span></button></div>
+      </div>
+      <div class="step"><h3><span lang="pt">Remover</span><span lang="en">Remove</span></h3>
+        <p lang="pt">Apaga tudo o que foi instalado e devolve o visual que você tinha antes.</p><p lang="en">Deletes everything that was installed and brings back the look you had before.</p>
+        <div class="cmd"><pre>./install.sh --uninstall</pre><button type="button"><span lang="pt">Copiar</span><span lang="en">Copy</span></button></div>
+        <p lang="pt">Se a tela não abrir direito, aperte <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>, entre com o seu usuário e execute:</p><p lang="en">If the desktop does not load properly, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>, log in and run:</p>
+        <div class="cmd"><pre>python3 ~/.local/share/mintd-glass/installer.py uninstall</pre><button type="button"><span lang="pt">Copiar</span><span lang="en">Copy</span></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="guide" id="limits">
+    <h2><span lang="pt">Antes de instalar</span><span lang="en">Before you install</span></h2>
+    <ul class="facts"><li><span lang="pt">Linux Mint 27, com Cinnamon 6.8. Não foi testado em outras versões.</span><span lang="en">Linux Mint 27 with Cinnamon 6.8. Not tested on other versions.</span></li><li><span lang="pt">Feito e testado no Wayland.</span><span lang="en">Built and tested on Wayland.</span></li><li><span lang="pt">Apps Qt e Electron recebem os cantos redondos, mas mantêm as próprias cores.</span><span lang="en">Qt and Electron apps get rounded corners but keep their own colors.</span></li><li><span lang="pt">Notificações e Alt+Tab são quase sólidos, sem blur, para facilitar a leitura.</span><span lang="en">Notifications and Alt+Tab are nearly solid, without blur, so they stay readable.</span></li><li><span lang="pt">Janelas maximizadas ficam com cantos retos, de propósito.</span><span lang="en">Maximized windows keep square corners on purpose.</span></li><li><span lang="pt">Suas preferências são guardadas antes de qualquer mudança.</span><span lang="en">Your preferences are saved before anything changes.</span></li></ul>
+  </section>
+</main>
+
+<footer><div class="wrap"><span lang="pt">Projeto independente, sem vínculo com o Linux Mint. Software livre sob a GPL 3 ou posterior, derivado do tema Mint-Y.</span><span lang="en">Independent project, not affiliated with Linux Mint. Free software under GPL 3 or later, derived from the Mint-Y theme.</span> <a href="https://github.com/@OWNER@/mintd-glass">GitHub</a></div></footer>
+
+<nav class="panel" data-label-pt="Principal" data-label-en="Main">
+  <a class="home" href="#" data-label-pt="Voltar ao início" data-label-en="Back to top"><img src="img/icon.png" alt=""></a>
+  <a href="#changes"><span lang="pt">Comparar</span><span lang="en">Compare</span></a><a href="#install"><span lang="pt">Instalar</span><span lang="en">Install</span></a><a href="https://github.com/@OWNER@/mintd-glass">GitHub</a>
+  <button type="button" id="lang">Português</button>
+</nav>
+</body>
+</html>
