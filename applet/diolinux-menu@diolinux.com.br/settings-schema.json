@@ -2,7 +2,7 @@
     "head-look": { "type": "header", "description": "Appearance" },
     "menu-icon": { "type": "iconfilechooser", "default": "linuxmint-logo-ring-symbolic", "default_icon": "linuxmint-logo-ring-symbolic", "description": "Menu icon" },
     "app-view": { "type": "combobox", "default": "list", "options": { "List": "list", "Grid": "grid" }, "description": "Show applications as" },
-    "symbolic-categories": { "type": "switch", "default": false, "description": "Use symbolic icons for the categories" },
+    "symbolic-categories": { "type": "switch", "default": true, "description": "Use symbolic icons for the categories" },
     "columns": { "type": "spinbutton", "default": 6, "min": 4, "max": 8, "step": 1, "units": "", "description": "Favorites per row" },
     "head-behavior": { "type": "header", "description": "Behavior" },
     "centered": { "type": "switch", "default": false, "description": "Open the menu in the center of the screen" },

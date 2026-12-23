@@ -74,7 +74,7 @@ check("menu tem a mesma altura na primeira e na segunda abertura", js("ap.menu.a
 check("modo lista é o padrão", js("String(ap._tiles)") == "null")
 js("ap.menu.close(false);1")
 
-for key, value in (("app-view", "grid"), ("symbolic-categories", True), ("centered", True)):
+for key, value in (("app-view", "grid"), ("centered", True)):
     option(key, value)
 js("ap.menu.open(false);1")
 time.sleep(0.6)
@@ -91,7 +91,10 @@ time.sleep(0.3)
 search = int(js("ap._tileColumns"))
 check("busca usa a largura toda da grade", search > columns, f"{columns} -> {search} colunas")
 js("ap._entry.set_text('');1")
-check("categorias com ícones simbólicos", js("ap._categoryButtons.every(({button})=>button.get_child().get_child_at_index(1).icon_type==imports.gi.St.IconType.SYMBOLIC)") == "true")
+symbolic = "ap._categoryButtons.filter(({button})=>button.get_child().get_child_at_index(1).icon_type!=imports.gi.St.IconType.SYMBOLIC).length"
+check("categorias usam ícones simbólicos por padrão", js(symbolic) == "0")
+option("symbolic-categories", False)
+check("ícones coloridos são a alternativa", int(js(symbolic)) >= 5, js(symbolic))
 center = json.loads(js("var m=ap.menu.actor,w=global.workspace_manager.get_active_workspace().get_work_area_for_monitor(0);"
                        "JSON.stringify([m.x+m.width/2-w.x-w.width/2,m.y+m.height/2-w.y-w.height/2])"))
 check("menu centralizado", max(map(abs, center)) <= 2, center)
