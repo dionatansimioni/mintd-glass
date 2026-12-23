@@ -5,6 +5,7 @@ const Main = imports.ui.main;
 const Settings = imports.ui.settings;
 const Me = imports.ui.extension.getCurrentExtension();
 const { BlurBehind } = Me.imports.blur;
+const { WindowShapes } = Me.imports.shape;
 const { WindowDecorator } = Me.imports.windows;
 const { PanelDocker } = Me.imports.panels;
 const { MenuSpacer } = Me.imports.menus;
@@ -19,7 +20,7 @@ class DiolinuxGlass {
         this._windows = null;
         this._docker = new PanelDocker();
         this._spacer = new MenuSpacer();
-        this._thumbnails = new ThumbnailRounder();
+        this._thumbnails = null;
         this._opener = new WindowOpener();
         this.settings = new Settings.ExtensionSettings(this, uuid);
         let all = () => { this._applyBlur(); this._applyWindows(); };
@@ -70,9 +71,10 @@ class DiolinuxGlass {
 
     _applyWindows() {
         if (this._windows) this._windows.destroy();
-        this._windows = new WindowDecorator({
-            corners: this.cornersEnabled,
-            cornerRadius: this.cornerRadius,
+        if (this._thumbnails) this._thumbnails.destroy();
+        let shapes = new WindowShapes({ corners: this.cornersEnabled, cornerRadius: this.cornerRadius });
+        this._thumbnails = new ThumbnailRounder(shapes);
+        this._windows = new WindowDecorator(shapes, {
             blur: this.blurEnabled,
             blurRadius: this.blurRadius,
             blurExclude: this.blurExclude.toLowerCase().split(',').map(c => c.trim()).filter(c => c),
@@ -82,7 +84,7 @@ class DiolinuxGlass {
     destroy() {
         this._docker.destroy();
         this._spacer.destroy();
-        this._thumbnails.destroy();
+        if (this._thumbnails) this._thumbnails.destroy();
         this._opener.destroy();
         this._clearBlur();
         if (this._windows) this._windows.destroy();

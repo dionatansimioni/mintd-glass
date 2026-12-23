@@ -13,7 +13,6 @@ const ROUNDED_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG,
 
 // Menus e listas de seleção dos apps: já vêm arredondados, só falta o blur.
 const POPUP_TYPES = [Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.POPUP_MENU, Meta.WindowType.COMBO];
-const POPUP_RADIUS = 12;    // o mesmo de theme/gtk-3.0.css
 
 // Só os menus do GTK3 usam o nosso tema e têm a forma exata da janela. Os do
 // Firefox, Chromium e GTK4 incluem sombra ou seta, e o blur apareceria em volta.
@@ -33,8 +32,9 @@ function isGtk3(pid) {
 }
 
 var WindowDecorator = class {
-    // options: { corners, cornerRadius, blur, blurRadius, blurExclude }
-    constructor(options) {
+    // shapes: WindowShapes; options: { blur, blurRadius, blurExclude }
+    constructor(shapes, options) {
+        this._shapes = shapes;
         this._opts = options;
         this._windows = new Map();   // MetaWindowActor -> { win, winIds, actorIds, blur }
         this._mapId = global.window_manager.connect('map', (wm, actor) => this._track(actor));
@@ -68,25 +68,22 @@ var WindowDecorator = class {
         // Não há como saber se a janela é translúcida; atrás de uma opaca o blur
         // apenas não aparece.
         if (o.blur && !o.blurExclude.includes((win.get_wm_class() || '').toLowerCase()))
-            data.blur = new WindowBlur(actor, o.blurRadius, popup ? POPUP_RADIUS : o.corners ? o.cornerRadius : 0);
+            data.blur = new WindowBlur(actor, o.blurRadius, () => popup ? this._shapes.ofPopup(win) : this._shapes.of(win));
         sync();
     }
 
     _sync(actor) {
         let data = this._windows.get(actor);
         if (!data) return;    // sinal que chegou durante a remoção
-        let { win, blur, popup } = data;
+        let { win, blur } = data;
         if (blur) blur.sync();
         this._eachBlur(b => b.syncLayer(actor));
-        if (popup || !this._opts.corners) return;
-        // Janela encostada nas bordas da tela fica reta, como se espera.
-        let square = win.is_fullscreen() || win.maximized_horizontally || win.maximized_vertically;
-        let f = win.get_frame_rect(), b = win.get_buffer_rect();
-        let bounds = [f.x - b.x, f.y - b.y, f.x - b.x + f.width, f.y - b.y + f.height];
+        if (data.popup) return;
+        let { bounds, radius } = this._shapes.of(win);
         surfacesOf(actor).forEach((surface, i) => {
             let effect = surface.get_effect(NAME);
             // Das superfícies extras, só interessam as que ocupam uma quina.
-            if (square || this._overflows(surface) || (i > 0 && !this._coversCorner(surface, bounds))) {
+            if (!radius || this._overflows(surface) || (i > 0 && !this._coversCorner(surface, bounds))) {
                 if (effect) surface.remove_effect(effect);
                 return;
             }
@@ -96,7 +93,7 @@ var WindowDecorator = class {
             }
             let { x, y } = surface;
             effect.update(surface.width, surface.height,
-                          [bounds[0] - x, bounds[1] - y, bounds[2] - x, bounds[3] - y], this._opts.cornerRadius);
+                          [bounds[0] - x, bounds[1] - y, bounds[2] - x, bounds[3] - y], radius);
         });
     }
 

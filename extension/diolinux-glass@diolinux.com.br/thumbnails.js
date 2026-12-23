@@ -7,11 +7,11 @@ const { RoundedCorners } = Me.imports.effects;
 const NAME = 'diolinux-thumbnail';
 const MENU = 'grouped-window-list-thumbnail-menu';
 const CLONE = /^(RealWindowClone|TextureWindowClone) /;    // nomes dados por misc/windowUtils.js
-const MIN_RADIUS = 7;
-const WINDOW_RADIUS = 12;
 
 var ThumbnailRounder = class {
-    constructor() {
+    // shapes: WindowShapes
+    constructor(shapes) {
+        this._shapes = shapes;
         this._ids = new Map();       // ator -> ids de sinais
         this._rootId = Main.uiGroup.connect('actor-added', (g, actor) => this._consider(actor));
         Main.uiGroup.get_children().forEach(a => this._consider(a));
@@ -57,10 +57,9 @@ var ThumbnailRounder = class {
         let update = () => {
             let [w, h] = clone.get_size(), win = source.meta_window;
             if (w <= 0 || h <= 0 || !win) return;
-            // A imagem inclui a margem da sombra; o recorte é na borda da janela.
-            let f = win.get_frame_rect(), b = win.get_buffer_rect(), k = w / b.width;
-            let bounds = [f.x - b.x, f.y - b.y, f.x - b.x + f.width, f.y - b.y + f.height].map(v => v * k);
-            effect.update(w, h, bounds, Math.max(MIN_RADIUS * global.ui_scale, WINDOW_RADIUS * k));
+            let { bounds, radius } = this._shapes.ofThumbnail(win, w, global.ui_scale);
+            effect.enabled = radius > 0;
+            effect.update(w, h, bounds, radius);
         };
         clone.add_effect_with_name(NAME, effect);
         this._connect(clone, { 'notify::allocation': update });

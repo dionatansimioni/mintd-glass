@@ -73,11 +73,6 @@ var BlurBehind = class {
         this.sync();
     }
 
-    setRadius(radius) {
-        this._surface.radius = radius;
-        this.sync();
-    }
-
     _restack() {
         let parent = this.target.get_parent();
         let old = this.frame.get_parent();
@@ -166,22 +161,20 @@ class WindowLayer {
 
 // Blur atrás de janelas translúcidas: wallpaper e as janelas que estão abaixo.
 var WindowBlur = class {
-    constructor(actor, radius, cornerRadius) {
+    // shape: função que devolve a forma atual da janela (ver shape.js). Quem cria
+    // o blur chama sync() quando ela muda de tamanho; aqui só se segue a posição.
+    constructor(actor, radius, shape) {
         this._actor = actor;
         this._win = actor.meta_window;
-        this._corner = cornerRadius;
+        this._shape = shape;
         this._layers = new Map();   // MetaWindowActor -> WindowLayer
         this._scene = new Clutter.Actor();
         this._scene.add_child(Main.createFullScreenBackground());
         this._surface = new BlurSurface(this._scene, radius);
         actor.insert_child_at_index(this._surface.frame, 0);
-        this._winIds = ['size-changed', 'position-changed'].map(s => this._win.connect(s, () => this.sync()));
-        this._actorIds = [actor.connect('notify::allocation', () => this.sync())];
+        this._movedId = this._win.connect('position-changed', () => this.sync());
         this.restack();
     }
-
-    setRadius(radius) { this._surface.radius = radius; this.sync(); }
-    setCornerRadius(radius) { this._corner = radius; this.sync(); }
 
     // Refaz a lista de janelas abaixo desta, da mais funda para a mais próxima.
     restack() {
@@ -219,19 +212,17 @@ var WindowBlur = class {
     }
 
     sync() {
-        let f = this._win.get_frame_rect(), b = this._win.get_buffer_rect();
-        let square = this._win.is_fullscreen() || this._win.maximized_horizontally || this._win.maximized_vertically;
+        let f = this._win.get_frame_rect(), { bounds: [x, y], radius } = this._shape();
         if (f.width <= 0 || f.height <= 0) return;
-        this._surface.place(f.x - b.x, f.y - b.y, f.width, f.height, f.x, f.y, square ? 0 : this._corner);
+        this._surface.place(x, y, f.width, f.height, f.x, f.y, radius);
         this._layers.forEach(layer => layer.sync(f));
     }
 
     destroy(targetGone = false) {
-        this._winIds.forEach(id => this._win.disconnect(id));
+        this._win.disconnect(this._movedId);
         this._layers.forEach(layer => layer.destroy());
         this._layers.clear();
         if (targetGone) return;    // o frame é filho da janela e morre com ela
-        this._actorIds.forEach(id => this._actor.disconnect(id));
         this._surface.frame.destroy();
     }
 };
