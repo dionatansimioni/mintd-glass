@@ -1,0 +1,35 @@
+/* Diolinux: camada sobre o Mint-Y para apps GTK3. marcadores vêm de palette.json. */
+
+window.csd decoration, .csd.popup decoration { border-radius: 12px; }
+.titlebar, headerbar { border-radius: 12px 12px 0 0; }
+button, entry, spinbutton, combobox button { border-radius: 9px; transition: background-color 150ms ease, box-shadow 150ms ease; }
+.linked:not(.vertical) > button:not(:first-child):not(:last-child) { border-radius: 0; }
+.linked:not(.vertical) > button:first-child:not(:last-child) { border-radius: 9px 0 0 9px; }
+.linked:not(.vertical) > button:last-child:not(:first-child) { border-radius: 0 9px 9px 0; }
+menu, .menu, .context-menu { border-radius: 12px; padding: 6px; }
+menu menuitem, .menu menuitem { border-radius: 8px; padding: 6px 10px; }
+popover.background { border-radius: 14px; }
+
+/* ---- Nemo: vidro na moldura, conteúdo opaco para leitura ---- */
+.nemo-window, .nemo-window.background { background-color: {{glass}}; }
+.nemo-window .titlebar, .nemo-window headerbar { background: {{glass}}; border: none; box-shadow: none; }
+.nemo-window menubar, .nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar,
+.nemo-window statusbar, .nemo-window .sidebar, .nemo-window .sidebar scrolledwindow, .nemo-window .sidebar viewport,
+.nemo-window .sidebar .view, .nemo-window .sidebar iconview, .nemo-window .sidebar row, .nemo-window .places-treeview {
+  background-color: transparent; background-image: none; border-color: transparent; box-shadow: none; color: {{fg}}; }
+.nemo-window menubar { padding: 0 6px; }
+.nemo-window menubar > menuitem { border-radius: 8px; padding: 5px 9px; }
+.nemo-window menubar > menuitem:hover { background-color: {{hover}}; color: {{fg}}; box-shadow: none; }
+.nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar { padding: 5px 8px; }
+.nemo-window .toolbar button { min-height: 30px; min-width: 32px; border-radius: 9px; border-color: transparent; background-color: transparent; background-image: none; box-shadow: none; color: {{fg}}; }
+.nemo-window .toolbar button:hover { background-color: {{hover}}; }
+.nemo-window .toolbar button:active, .nemo-window .toolbar button:checked { background-color: {{pressed}}; color: {{fg}}; }
+.nemo-window .toolbar button:disabled { color: alpha({{fg}}, 0.38); }
+
+.nemo-window .places-treeview { -GtkTreeView-vertical-separator: 11; -NemoPlacesTreeView-disk-full-bg-color: {{pressed}}; -NemoPlacesTreeView-disk-full-fg-color: {{highlight}}; }
+.nemo-window .places-treeview .view.cell:hover, .nemo-window .sidebar .view.cell:hover { background-color: {{hover}}; }
+.nemo-window .sidebar .view.cell:selected, .nemo-window .sidebar row.cell:selected { background-color: {{accent}}; color: {{on_accent}}; }
+.nemo-window grid > paned > separator { background-image: none; background-color: {{border}}; }
+.nemo-window .nemo-window-pane .view, .nemo-window .nemo-window-pane iconview { background-color: {{view}}; }
+.nemo-window .nemo-window-pane widget.entry { border-radius: 6px; border-color: {{accent}}; }
+.nemo-window statusbar { padding: 2px 8px; }

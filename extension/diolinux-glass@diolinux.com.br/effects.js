@@ -5,47 +5,81 @@
 const GObject = imports.gi.GObject;
 const Cinnamon = imports.gi.Cinnamon;
 
+// O GLSLEffect compõe com "cor * alfa", mas a textura já vem multiplicada pelo
+// alfa. Sem desfazer isso, tudo que é translúcido escurece.
+const UNPREMULTIPLY = `
+            if (cogl_color_out.a > 0.0) cogl_color_out.rgb /= cogl_color_out.a;`;
+
+// O Clutter desenha o ator em uma textura um pouco maior que ele (margem de
+// ~1px por lado). Os cálculos usam o tamanho real, só conhecido ao pintar.
+const TextureEffect = GObject.registerClass(
+class DiolinuxTextureEffect extends Cinnamon.GLSLEffect {
+    vfunc_paint_target(...args) {
+        let [ok, width, height] = this.get_target_size();
+        if (ok && this.last && (width !== this._texW || height !== this._texH || this._dirty)) {
+            [this._texW, this._texH, this._dirty] = [width, height, false];
+            let { width: w, height: h } = this.last;
+            this._setUniforms(width, height, Math.floor((width - w) / 2), Math.floor((height - h) / 2));
+        }
+        super.vfunc_paint_target(...args);
+    }
+
+    _store(values) {
+        this.last = values;    // também lido pelos testes
+        this._dirty = true;
+        this.queue_repaint();
+    }
+});
+
 // Um eixo do desfoque gaussiano; dois em sequência (H e V) formam o blur.
 var BlurPass = GObject.registerClass(
-class DiolinuxBlurPass extends Cinnamon.GLSLEffect {
+class DiolinuxBlurPass extends TextureEffect {
     _init(horizontal) {
         super._init();
         this._step = this.get_uniform_location('blur_step');
         this._sigma = this.get_uniform_location('blur_sigma');
+        this._valid = this.get_uniform_location('blur_valid');
         this._horizontal = horizontal;
     }
 
     vfunc_build_pipeline() {
         this.add_glsl_snippet(Cinnamon.SnippetHook.FRAGMENT,
-            'uniform vec2 blur_step;\nuniform float blur_sigma;\n', `
+            'uniform vec2 blur_step;\nuniform float blur_sigma;\nuniform vec4 blur_valid;\n', `
             vec2 uv = cogl_tex_coord_in[0].xy;
             vec4 sum = texture2D(cogl_sampler0, uv);
             float total = 1.0;
             for (int i = 1; i <= 16; i++) {
                 float x = float(i);
                 float w = exp(-0.5 * x * x / (blur_sigma * blur_sigma));
-                sum += w * texture2D(cogl_sampler0, uv + blur_step * x);
-                sum += w * texture2D(cogl_sampler0, uv - blur_step * x);
+                sum += w * texture2D(cogl_sampler0, clamp(uv + blur_step * x, blur_valid.xy, blur_valid.zw));
+                sum += w * texture2D(cogl_sampler0, clamp(uv - blur_step * x, blur_valid.xy, blur_valid.zw));
                 total += 2.0 * w;
             }
             cogl_color_out = sum / total;
-            // Sobre janelas translúcidas o alfa sai menor que 1 e deixaria ver
-            // o original nítido por trás do blur.
+            // O alfa menor que 1 deixaria ver o original nítido atrás do blur.
             cogl_color_out.a = 1.0;`, true);
     }
 
-    // width/height: tamanho da textura; sigma: desvio padrão, em pixels dela.
-    update(width, height, sigma) {
-        this.set_uniform_float(this._step, 2,
-            this._horizontal ? [1 / width, 0] : [0, 1 / height]);
+    // sigma: desvio padrão, em pixels do ator; valid: [esq., topo, dir., base]
+    // do que está dentro da tela. Fora dela não há imagem, e misturar esse
+    // vazio escureceria o blur junto às bordas.
+    update(width, height, sigma, valid) {
+        this._store({ width, height, sigma, valid });
+    }
+
+    _setUniforms(texW, texH, dx, dy) {
+        let { sigma, valid } = this.last;
+        this.set_uniform_float(this._step, 2, this._horizontal ? [1 / texW, 0] : [0, 1 / texH]);
         this.set_uniform_float(this._sigma, 1, [sigma]);
-        this.queue_repaint();
+        this.set_uniform_float(this._valid, 4,
+            [(valid[0] + dx + 1) / texW, (valid[1] + dy + 1) / texH,
+             (valid[2] + dx - 1) / texW, (valid[3] + dy - 1) / texH]);
     }
 });
 
 // Recorta os pixels que estão dentro de `bounds`, mas fora da curva dos cantos. O que está fora de `bounds` (sombra CSD) fica intacto.
 var RoundedCorners = GObject.registerClass(
-class DiolinuxRoundedCorners extends Cinnamon.GLSLEffect {
+class DiolinuxRoundedCorners extends TextureEffect {
     _init() {
         super._init();
         this._size = this.get_uniform_location('actor_size');
@@ -66,18 +100,21 @@ class DiolinuxRoundedCorners extends Cinnamon.GLSLEffect {
                     // pixel à mesma distância da borda, logo acima ou abaixo.
                     float y = p.y < c.y ? bounds.y - 1.0 - d : bounds.w + 1.0 + d;
                     vec4 shadow = texture2D(cogl_sampler0, vec2(p.x, y) / actor_size);
-                    if (y < 0.0 || y > actor_size.y) shadow = vec4(0.0);
+                    if (y < 2.0 || y > actor_size.y - 2.0) shadow = vec4(0.0);
                     cogl_color_out = mix(shadow, cogl_color_out, keep);
                 }
-            }`, false);
+            }${UNPREMULTIPLY}`, false);
     }
 
     // bounds: [esquerda, topo, direita, base], em pixels do ator.
     update(width, height, bounds, radius) {
-        this.last = { width, height, bounds, radius };   // lido pelos testes
-        this.set_uniform_float(this._size, 2, [width, height]);
-        this.set_uniform_float(this._bounds, 4, bounds);
+        this._store({ width, height, bounds, radius });
+    }
+
+    _setUniforms(texW, texH, dx, dy) {
+        let { bounds: [l, t, r, b], radius } = this.last;
+        this.set_uniform_float(this._size, 2, [texW, texH]);
+        this.set_uniform_float(this._bounds, 4, [l + dx, t + dy, r + dx, b + dy]);
         this.set_uniform_float(this._radius, 1, [radius]);
-        this.queue_repaint();
     }
 });

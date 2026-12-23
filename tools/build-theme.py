@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Gera os temas Diolinux e Diolinux-Dark e os ícones a partir do Mint-Y instalado.
+
+O Mint-Y (GPL-3+) cobre todos os widgets; trocamos a cor de destaque e
+acrescentamos as camadas de theme/. Assim o tema acompanha o Mint.
+
+Uso: tools/build-theme.py [DESTINO]   (padrão: dist; cria themes/ e icons/)
+"""
+import configparser, json, pathlib, re, shutil, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SYSTEM = pathlib.Path("/usr/share/themes")
+MINT_ACCENT = "#0c75de"
+PARTS = {"cinnamon/cinnamon.css": "cinnamon.css", "gtk-3.0/gtk.css": "gtk-3.0.css",
+         "gtk-3.0/gtk-dark.css": "gtk-3.0.css", "gtk-4.0/gtk.css": "gtk-4.0.css", "gtk-4.0/gtk-dark.css": "gtk-4.0.css"}
+
+
+def render(template, colors):
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: colors[m[1]], template)
+
+
+def recolor(text, accent):
+    text = re.sub(re.escape(MINT_ACCENT), accent, text, flags=re.I)
+    rgb = lambda h: ", ".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+    return text.replace(f"rgba({rgb(MINT_ACCENT)},", f"rgba({rgb(accent)},")
+
+
+def split_alpha(color):
+    r, g, b, a = re.findall(r"[\d.]+", color)
+    return f"rgb({r},{g},{b})", a
+
+
+def panel_svg(colors):
+    """Barra flutuante: retângulo arredondado com 8px transparentes em volta."""
+    fill, fa = split_alpha(colors["glass"])
+    edge, ea = split_alpha(colors["glass_edge"])
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">'
+            f'<rect x="8.5" y="8.5" width="63" height="63" rx="15.5" fill="{fill}" fill-opacity="{fa}" '
+            f'stroke="{edge}" stroke-opacity="{ea}"/></svg>\n')
+
+
+def item_svg(colors, fill, line):
+    """Realce de um item do painel, recuado 12px em cima e embaixo."""
+    box = ""
+    if fill:
+        rgb, a = split_alpha(colors[fill])
+        box = f'<rect x="1" y="12" width="28" height="34" rx="9" fill="{rgb}" fill-opacity="{a}"/>'
+    mark = f'<rect x="1" y="47" width="28" height="2" rx="1" fill="{colors["highlight"]}" fill-opacity="{line}"/>' if line else ""
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="58">{box}{mark}</svg>\n'
+
+
+# Apps do próprio Mint, Cinnamon e GNOME ficam com o desenho do Mint-Y; os
+# demais mostram o ícone original de quem os fez.
+SYSTEM_APPS = re.compile(r"^(cs-|csd-|mint|cinnamon|nemo|xed|xviewer|xreader|xplayer|pix|sticky|webapp-manager|warpinator|"
+    r"bulky|thingy|fingwit|clockenstein|org\.x\.|org\.gnome\.|gnome-|org\.nemo|system-|preferences-|utilities-|accessories-|"
+    r"applications-|software-|synaptic|gdebi|gufw|blueman|bluetooth|baobab|file-roller|onboard|timeshift|driver-manager|"
+    r"input-|ibus|gucharmap|simple-scan|redshift|seahorse|user-info|help-|alarm|calendar|office-calendar|text-editor|"
+    r"accessories|multimedia-|printer|scanner|drive-|disk|usb|time-admin|network-|start-here|im-config|language)", re.I)
+
+
+def build_icons(dest):
+    """Tema de ícones: pastas e símbolos do Mint-Y, apps com o ícone original.
+
+    Herdar do hicolor ANTES do Mint-Y faz cada app usar a própria marca. Como o
+    hicolor também responde por nomes embutidos no GTK ("folder"), as pastas do
+    Mint-Y que não são de apps são ligadas diretamente aqui.
+    """
+    out = dest / "Diolinux"
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    dirs, sections = [], []
+    for name in ("Mint-Y-Blue", "Mint-Y", "Adwaita"):
+        src = SYSTEM.parent / "icons" / name
+        index = configparser.ConfigParser(strict=False, interpolation=None)
+        index.optionxform = str
+        index.read(src / "index.theme")
+        for d in index["Icon Theme"]["Directories"].strip(",").split(","):
+            if name == "Mint-Y" and d.startswith("places"):
+                continue    # verdes; as azuis já vieram do Mint-Y-Blue
+            if name == "Mint-Y" and d.startswith("apps") and d in index and (src / d).is_dir():
+                target = out / "apps" / d.split("/", 1)[1]
+                target.mkdir(parents=True)
+                for icon in (src / d).iterdir():
+                    if SYSTEM_APPS.match(icon.name):
+                        (target / icon.name).symlink_to(icon)
+                dirs.append(d)
+                sections.append(f"[{d}]\n" + "".join(f"{k}={v}\n" for k, v in index[d].items()))
+                continue
+            if not (src / d).is_dir() or d not in index or index[d].get("Context", "").lower() == "applications" or d.startswith("apps"):
+                continue
+            link = f"{name}/{d}"
+            (out / link).parent.mkdir(parents=True, exist_ok=True)
+            (out / link).symlink_to(src / d)
+            dirs.append(link)
+            sections.append(f"[{link}]\n" + "".join(f"{k}={v}\n" for k, v in index[d].items()))
+    (out / "index.theme").write_text(
+        "[Icon Theme]\nName=Diolinux\nComment=Ícones originais dos apps com pastas e símbolos do Mint-Y\n"
+        "Inherits=hicolor,Mint-Y-Blue,Mint-Y,Adwaita\nDirectories=" + ",".join(dirs) + "\n\n" + "\n".join(sections))
+    return out
+
+
+def build(colors, dest):
+    base, out = SYSTEM / colors["base"], dest / colors["name"]
+    if not base.is_dir():
+        sys.exit(f"Tema base ausente: {base}. Instale o pacote mint-themes.")
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(base, out, symlinks=False, ignore=shutil.ignore_patterns("gtk-2.0", "openbox-3", "xfwm4", "metacity-1"))
+    for f in out.rglob("*"):
+        if f.suffix in (".css", ".svg"):
+            f.write_text(recolor(f.read_text(), colors["accent"]))
+    for target, source in PARTS.items():
+        f = out / target
+        if not f.exists():
+            continue
+        # gtk-dark.css do tema claro atende apps que pedem a variante escura.
+        c = PALETTE["dark"] if target.endswith("-dark.css") else colors
+        with f.open("a") as fh:
+            fh.write("\n" + render((ROOT / "theme" / source).read_text(), c))
+    art = out / "cinnamon/diolinux"
+    art.mkdir()
+    (art / "panel.svg").write_text(panel_svg(colors))
+    # nome: (fundo, opacidade da linha de "em execução")
+    for name, (fill, line) in {"item": (None, 0), "item-running": (None, 0.55),
+                               "item-hover": ("hover", 0.55), "item-focus": ("pressed", 1)}.items():
+        (art / f"{name}.svg").write_text(item_svg(colors, fill, line))
+    (out / "index.theme").write_text(f"""[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name={colors['name']}
+Comment=Tema Diolinux para Linux Mint, derivado do Mint-Y (GPL-3+)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme={colors['name']}
+IconTheme=Diolinux
+CursorTheme=Bibata-Modern-Classic
+ButtonLayout=:minimize,maximize,close
+""")
+    return out
+
+
+PALETTE = json.loads((ROOT / "theme/palette.json").read_text())
+if __name__ == "__main__":
+    dest = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist"
+    (dest / "themes").mkdir(parents=True, exist_ok=True)
+    for colors in PALETTE.values():
+        print(build(colors, dest / "themes"))
+    print(build_icons(dest / "icons"))

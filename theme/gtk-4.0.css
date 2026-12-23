@@ -1,0 +1,3 @@
+/* Diolinux: camada sobre o Mint-Y para apps GTK4. */
+button, entry, spinbutton { border-radius: 9px; }
+popover > contents { border-radius: 14px; }

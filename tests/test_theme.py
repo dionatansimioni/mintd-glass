@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Testa o tema gerado: contraste, marcadores não resolvidos e sintaxe GTK3."""
+import json, pathlib, re, subprocess, sys, tempfile, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PALETTE = json.loads((ROOT / "theme/palette.json").read_text())
+
+
+def rgba(c):
+    if c.startswith("#"):
+        return [int(c[i:i + 2], 16) for i in (1, 3, 5)] + [1.0]
+    return [float(x) for x in re.findall(r"[\d.]+", c)]
+
+
+def over(top, under):
+    a = top[3]
+    return [top[i] * a + under[i] * (1 - a) for i in range(3)] + [1.0]
+
+
+def contrast(a, b):
+    def lum(c):
+        v = [x / 255 for x in c[:3]]
+        v = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+class Theme(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        subprocess.run([sys.executable, ROOT / "tools/build-theme.py", cls.tmp.name], check=True, stdout=subprocess.DEVNULL)
+        cls.themes = [pathlib.Path(cls.tmp.name) / "themes" / p["name"] for p in PALETTE.values()]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_contrast(self):
+        """Texto legível (WCAG 4.5) no vidro, até sobre wallpaper branco ou preto."""
+        for mode, p in PALETTE.items():
+            self.assertGreaterEqual(contrast(rgba(p["on_accent"]), rgba(p["accent"])), 4.5, f"{mode} destaque")
+            for wall in ([255, 255, 255, 1.0], [0, 0, 0, 1.0]):
+                glass = over(rgba(p["glass"]), wall)
+                for fg in ("fg", "fg_dim"):
+                    with self.subTest(mode=mode, fg=fg, wall=wall[0]):
+                        self.assertGreaterEqual(round(contrast(rgba(p[fg]), glass), 2), 4.5 if fg == "fg" else 3.0)
+
+    def test_placeholders_and_accent(self):
+        for t in self.themes:
+            for f in t.rglob("*.css"):
+                text = f.read_text()
+                self.assertNotIn("{{", text, f)
+                self.assertNotIn("#0c75de", text.lower(), f)
+
+    def test_icons(self):
+        """Apps mostram a própria marca; pastas e símbolos vêm do Mint."""
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        theme = Gtk.IconTheme()
+        theme.prepend_search_path(str(pathlib.Path(self.tmp.name) / "icons"))
+        theme.set_custom_theme("Diolinux")
+        find = lambda n: theme.lookup_icon(n, 48, 0).get_filename()
+        for n in ("firefox", "libreoffice-writer"):
+            if pathlib.Path(f"/usr/share/icons/hicolor/48x48/apps/{n}.png").exists():
+                self.assertIn("/hicolor/", find(n))
+        for n in ("org.gnome.Calculator", "mintinstall", "cs-themes"):
+            self.assertIn("icons/Diolinux/apps", find(n))
+        for n in ("folder", "user-trash", "folder-download"):
+            self.assertIn("Mint-Y-Blue/places", find(n))
+
+    def test_gtk3_parses(self):
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        files = [t / "gtk-3.0/gtk.css" for t in self.themes] + [ROOT / "theme/user-gtk-3.0.css"]
+        for f in files:
+            errors = []
+            prov = Gtk.CssProvider()
+            prov.connect("parsing-error", lambda p, s, e: errors.append(f"{s.get_start_line() + 1}: {e.message}"))
+            try:
+                prov.load_from_path(str(f))
+            except Exception as e:
+                errors.append(str(e))
+            self.assertEqual([e for e in errors if "deprecated" not in e.lower()], [], f)
+
+
+if __name__ == "__main__":
+    unittest.main()

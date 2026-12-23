@@ -40,7 +40,10 @@ class BlurSurface {
         this._reduced.set_size(rw, rh);
         this._reduced.set_position(-PAD * SCALE, -PAD * SCALE);
         this._source.set_position(PAD - stageX / SCALE, PAD - stageY / SCALE);
-        this._passes.forEach(p => p.update(rw, rh, this.radius / SCALE));
+        let [sx, sy] = [PAD - stageX / SCALE, PAD - stageY / SCALE];
+        let valid = [Math.max(0, sx), Math.max(0, sy),
+                     Math.min(rw, sx + global.stage.width / SCALE), Math.min(rh, sy + global.stage.height / SCALE)];
+        this._passes.forEach(p => p.update(rw, rh, this.radius / SCALE, valid));
         this._corners.update(w, h, [0, 0, w, h], cornerRadius);
     }
 }
@@ -82,16 +85,21 @@ var BlurBehind = class {
         // O Cinnamon reordena o menu na pilha ao abri-lo; acompanhar.
         if (this.frame.get_next_sibling() !== t) this._restack();
 
-        // A margem do CSS faz parte da alocação, mas não é pintada.
         let node = t.get_theme_node ? t.peek_theme_node() : null;
-        let m = side => node ? node.get_margin(side) : 0;
-        let [top, right, bottom, left] = [m(0), m(1), m(2), m(3)];
-        let x = box.x1 + left, y = box.y1 + top;
+        // O tema pode desenhar o vidro recuado em relação ao ator (painel).
+        let length = (name, fallback) => {
+            let [found, value] = node ? node.lookup_length(name, false) : [false, 0];
+            return found ? value : fallback;
+        };
+        let inset = length('-diolinux-inset', 0);
+        let x = box.x1 + inset, y = box.y1 + inset;
+        w = Math.max(1, w - 2 * inset);
+        h = Math.max(1, h - 2 * inset);
         this.frame.opacity = t.opacity;
         this.frame.set_translation(t.translation_x, t.translation_y, 0);
-        this._surface.place(x, y, Math.max(1, w - left - right), Math.max(1, h - top - bottom),
+        this._surface.place(x, y, w, h,
                             x + t.translation_x, y + t.translation_y,
-                            node ? node.get_border_radius(0) : 0);
+                            length('-diolinux-radius', node ? node.get_border_radius(0) : 0));
     }
 
     // targetGone: o alvo já foi destruído e seus sinais não existem mais.

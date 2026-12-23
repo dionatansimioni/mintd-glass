@@ -1,0 +1,20 @@
+{
+  "light": {
+    "base": "Mint-Y-Blue", "name": "Diolinux",
+    "accent": "#2568ef", "accent_hover": "#1f59d0", "on_accent": "#ffffff", "highlight": "#2568ef",
+    "fg": "#1a1c22", "fg_dim": "#4a4f5c",
+    "surface": "#f6f7fa", "view": "#ffffff", "border": "rgba(15, 17, 23, 0.12)",
+    "glass": "rgba(246, 247, 250, 0.78)", "glass_strong": "rgba(246, 247, 250, 0.90)", "glass_edge": "rgba(255, 255, 255, 0.65)",
+    "hover": "rgba(15, 17, 23, 0.09)", "pressed": "rgba(15, 17, 23, 0.16)", "field": "rgba(255, 255, 255, 0.72)",
+    "shadow": "rgba(15, 17, 23, 0.28)"
+  },
+  "dark": {
+    "base": "Mint-Y-Dark-Blue", "name": "Diolinux-Dark",
+    "accent": "#2568ef", "accent_hover": "#3d7af5", "on_accent": "#ffffff", "highlight": "#0094ff",
+    "fg": "#f2f4f8", "fg_dim": "#b4bac8",
+    "surface": "#13161d", "view": "#171a22", "border": "rgba(255, 255, 255, 0.10)",
+    "glass": "rgba(15, 17, 23, 0.66)", "glass_strong": "rgba(15, 17, 23, 0.86)", "glass_edge": "rgba(255, 255, 255, 0.14)",
+    "hover": "rgba(255, 255, 255, 0.12)", "pressed": "rgba(255, 255, 255, 0.20)", "field": "rgba(255, 255, 255, 0.08)",
+    "shadow": "rgba(0, 0, 0, 0.50)"
+  }
+}

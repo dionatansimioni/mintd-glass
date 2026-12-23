@@ -87,7 +87,14 @@ try:
     time.sleep(1)
     check("Nemo tem blur abaixo da superfície", js(f"var k=({nemo}).get_children();k.length==2&&k[1].toString().includes('MetaSurfaceActor')") == "true")
     check("janela opaca não recebe blur", js(f"({FIND}).get_n_children()==1") == "true")
-    shot("nemo")
+    # O efeito de cantos não pode mudar a cor de uma janela translúcida.
+    fx = f"({nemo}).get_children()[1]"
+    a = shot("nemo").getpixel((80, 480))
+    js(f"var e={fx}.get_effect('{EFFECT}');e.enabled=false;1")
+    time.sleep(0.3)
+    b = shot("nemo-sem-efeito").getpixel((80, 480))
+    js("e.enabled=true;1")
+    check("cantos preservam a cor do vidro", max(abs(x - y) for x, y in zip(a, b)) <= 3, f"{a} x {b}")
 
     if GROUP in ("tudo", "menu"):
         js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("appmenu-background"));menu._delegate.open(false);1')

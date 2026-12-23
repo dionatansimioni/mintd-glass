@@ -1,0 +1,84 @@
+/* Diolinux: camada sobre o Mint-Y para o Cinnamon. marcadores vêm de palette.json.
+   O blur é feito pela extensão Diolinux Glass; sem ela, resta a translucidez. */
+
+stage { font-family: "Inter Variable", "Inter", "Ubuntu", sans-serif; color: {{fg}}; }
+
+/* ---- Painel flutuante ---- */
+#panel { font-weight: 600; color: {{fg}}; }
+/* A barra é um SVG de 9 fatias com 8px transparentes em volta: o Cinnamon não
+   desconta a margem CSS da posição, e assim a área reservada fica correta.
+   -diolinux-inset diz à extensão onde o vidro começa. */
+.panel-top, .panel-bottom, .panel-left, .panel-right {
+  color: {{fg}}; background-color: transparent; border: none; box-shadow: none; padding: 0 8px;
+  border-image: url("diolinux/panel.svg") 26 26 26 26;
+  -diolinux-inset: 8px; -diolinux-radius: 16px; }
+.panelLeft:ltr, .panelRight:ltr { padding-left: 6px; padding-right: 6px; }
+
+.applet-box { color: {{fg}}; border-radius: 10px; padding: 0 5px; margin: 13px 1px; transition-duration: 150; }
+.applet-box:hover { color: {{fg}}; background-color: {{hover}}; }
+.applet-box:checked, .applet-box:active { color: {{fg}}; background-color: {{pressed}}; }
+.applet-cornerbar-box { padding: 0 6px; }
+.applet-cornerbar { width: 4px; margin: 20px 0; border: none; border-radius: 2px; background-color: {{pressed}}; }
+.applet-cornerbar-box:hover > .applet-cornerbar { background-color: {{highlight}}; }
+.applet-label, .applet-icon, .system-status-icon { color: {{fg}}; }
+.applet-box:hover > .applet-label, .applet-box:hover > .applet-icon { color: {{fg}}; }
+
+/* A lista de janelas força a altura total do painel; por isso o realce também
+   é um SVG com recuo, em vez de background-color. */
+.grouped-window-list-item-box, .window-list-item-box, .launcher {
+  color: {{fg}}; border: none; background-color: transparent; transition-duration: 150;
+  border-image: url("diolinux/item.svg") 24 12 24 12; }
+.grouped-window-list-item-box.top, .grouped-window-list-item-box.bottom,
+.window-list-item-box.top, .window-list-item-box.bottom { border: none; }
+.grouped-window-list-item-box:active, .grouped-window-list-item-box:checked,
+.window-list-item-box:active, .window-list-item-box:checked {
+  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-running.svg") 24 12 24 12; }
+.grouped-window-list-item-box:hover, .window-list-item-box:hover, .launcher:hover {
+  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-hover.svg") 24 12 24 12; }
+.grouped-window-list-item-box:focus, .window-list-item-box:focus {
+  color: {{fg}}; background-color: transparent; border-image: url("diolinux/item-focus.svg") 24 12 24 12; }
+
+/* ---- Menus ---- */
+.menu, .menu-top, .menu-bottom, .menu-left, .menu-right {
+  color: {{fg}};
+  background-color: {{glass}};
+  border: 1px solid {{glass_edge}};
+  border-radius: 16px;
+  box-shadow: none; }
+.popup-menu-content { padding: 8px; }
+.popup-menu-item { border-radius: 9px; padding: 7px 10px; color: {{fg}}; transition-duration: 100; }
+.popup-menu-item:active { color: {{on_accent}}; background-color: {{accent}}; }
+.popup-menu-item:insensitive, .popup-inactive-menu-item:insensitive { color: {{fg_dim}}; }
+.popup-sub-menu { background-color: {{hover}}; border-radius: 10px; }
+.popup-separator-menu-item { -gradient-start: {{border}}; -gradient-end: {{border}}; }
+
+/* ---- Menu principal ---- */
+.appmenu-background .popup-menu-content { padding: 0; }
+.appmenu-sidebar, .menu-top .appmenu-sidebar, .menu-bottom .appmenu-sidebar {
+  background-color: {{hover}}; border-color: {{border}}; border-radius: 15px 0 0 15px; padding: 16px 4px; }
+.appmenu-application-button, .appmenu-application-button-selected,
+.appmenu-category-button, .appmenu-category-button-selected, .appmenu-category-button-greyed, .appmenu-sidebar-button {
+  border-radius: 10px; border: 0; color: {{fg}}; transition-duration: 100; }
+.appmenu-category-button-greyed { color: {{fg_dim}}; }
+.appmenu-application-button:hover, .appmenu-category-button:hover, .appmenu-sidebar-button:hover { background-color: {{hover}}; }
+.appmenu-application-button-selected, .appmenu-category-button-selected { background-color: {{pressed}}; }
+.appmenu-application-button-label, .appmenu-category-button-label { color: {{fg}}; }
+.appmenu-application-button-description { color: {{fg_dim}}; }
+.appmenu-system-button, .appmenu-sidebar .appmenu-system-button { background-color: {{hover}}; border: 0; color: {{fg}}; }
+.appmenu-system-button:hover, .appmenu-sidebar .appmenu-system-button-lock:hover, .appmenu-sidebar .appmenu-system-button-logout:hover { background-color: {{pressed}}; }
+.appmenu-sidebar .appmenu-system-button-shutdown { background-color: #c01c28; color: #ffffff; }
+.appmenu-sidebar .appmenu-system-button-shutdown:hover { background-color: #d61f2d; color: #ffffff; }
+
+#menu-search-entry, #appmenu-search-entry, .run-dialog-entry, .popup-menu #notification StEntry {
+  border-radius: 12px; border: 1px solid {{border}}; padding: 9px 13px;
+  color: {{fg}}; caret-color: {{fg}}; background-color: {{field}}; }
+#menu-search-entry:focus, #appmenu-search-entry:focus, .run-dialog-entry:focus { border: 1px solid {{highlight}}; color: {{fg}}; background-color: {{field}}; }
+#menu-search-entry StLabel.hint-text, #appmenu-search-entry StLabel.hint-text { color: {{fg_dim}}; }
+
+/* ---- Avisos, dicas, OSD e alternador ---- */
+#Tooltip { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 9px; padding: 6px 11px; }
+#notification { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 16px; padding: 14px; }
+.osd-window, .info-osd, .switcher-list { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 18px; }
+.switcher-list .item-box { border-radius: 12px; }
+.switcher-list .item-box:selected { color: {{on_accent}}; background-color: {{accent}}; }
+.window-list-preview, .grouped-window-list-thumbnail-menu { color: {{fg}}; background-color: {{glass_strong}}; border: 1px solid {{glass_edge}}; border-radius: 14px; }
