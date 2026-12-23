@@ -82,6 +82,31 @@ class Theme(unittest.TestCase):
                 palette.build_css(variant)
                 self.assertEqual(len(palette.terminal_colors(variant)), 16)
 
+    def test_icons_keep_their_theme_at_any_size(self):
+        """No Nemo, mudar o zoom não pode trocar o desenho de pastas e arquivos."""
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
+            theme = Gtk.IconTheme()
+            # Uma cópia antiga do tema no sistema não pode trazer o Adwaita de volta.
+            old = pathlib.Path(tmp, "old/Diolinux")
+            old.mkdir(parents=True)
+            (old / "Adwaita").symlink_to("/usr/share/icons/Adwaita")
+            theme.set_search_path([f"{tmp}/icons", f"{tmp}/old", "/usr/share/icons"])
+            theme.set_custom_theme("Diolinux")
+            base = pathlib.Path("/usr/share/icons")
+            for folder in ("Mint-Y-Blue/places/48", "Mint-Y/mimetypes/48"):
+                wrong = set()
+                for name in {f.stem for f in (base / folder).glob("*.png")}:
+                    for scale in (1, 2):
+                        for size in (*range(8, 130, 3), 16, 24, 32, 48, 64, 96, 128, 144, 192, 256, 512):
+                            path = theme.lookup_icon_for_scale(name, size, scale, 0).get_filename()
+                            if "/Mint-Y" not in path:
+                                wrong.add((name, path))
+                self.assertEqual(wrong, set(), folder)
+
     def test_small_folders_and_switches(self):
         from PIL import Image, ImageChops
         with tempfile.TemporaryDirectory() as tmp:

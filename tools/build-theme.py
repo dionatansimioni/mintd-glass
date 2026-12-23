@@ -181,7 +181,7 @@ def build_icons(dest):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    dirs, sections = [], []
+    dirs, sections, provided = [], [], set()
     for name in ("Mint-Y-Blue", "Mint-Y", "Adwaita"):
         src = SYSTEM.parent / "icons" / name
         index = configparser.ConfigParser(strict=False, interpolation=None)
@@ -201,12 +201,23 @@ def build_icons(dest):
                 continue
             if not (src / d).is_dir() or d not in index or index[d].get("Context", "").lower() == "applications" or d.startswith("apps"):
                 continue
-            link = f"{name}/{d}"
+            # O GTK soma as pastas de todas as cópias do tema (usuário e sistema). Com
+            # outro nome, o "Adwaita/" completo de uma cópia antiga é ignorado.
+            link = f"{'Extra' if name == 'Adwaita' else name}/{d}"
             (out / link).parent.mkdir(parents=True, exist_ok=True)
             if link in SMALL_FOLDERS:
                 small_folders(src / d, src / "places/32", out / link, SMALL_FOLDERS[link])
+            elif name == "Adwaita" and "symbolic" not in d:
+                # Só completa o que falta: suas imagens escaláveis servem a qualquer
+                # tamanho e venceriam as do Mint-Y nos zooms sem arquivo exato.
+                (out / link).mkdir()
+                for icon in (src / d).iterdir():
+                    if icon.stem not in provided:
+                        (out / link / icon.name).symlink_to(icon)
             else:
                 (out / link).symlink_to(src / d)
+            if name != "Adwaita":
+                provided.update(icon.stem for icon in (src / d).iterdir())
             dirs.append(link)
             sections.append(f"[{link}]\n" + "".join(f"{k}={v}\n" for k, v in index[d].items()))
     (out / "index.theme").write_text(
