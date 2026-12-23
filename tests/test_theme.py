@@ -55,13 +55,12 @@ class Theme(unittest.TestCase):
 
     def test_no_black_lines(self):
         """Nenhuma borda quase preta nem contorno de 1px do Mint-Y no tema escuro."""
-        with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
-            css = (pathlib.Path(tmp) / "themes/Diolinux-Dark/gtk-3.0/gtk.css").read_text()
-            self.assertNotRegex(css, r"(?i)#(202023|18181b|050506)")
-            for png in pathlib.Path(tmp).glob("themes/*/gtk-3.0/assets/*.png"):
-                from PIL import Image
-                Image.open(png).load()    # a recoloração não pode corromper a imagem
+        tmp = self.tmp.name
+        css = (pathlib.Path(tmp) / "themes/Diolinux-Dark/gtk-3.0/gtk.css").read_text()
+        self.assertNotRegex(css, r"(?i)#(202023|18181b|050506)")
+        for png in pathlib.Path(tmp).glob("themes/*/gtk-3.0/assets/*.png"):
+            from PIL import Image
+            Image.open(png).load()    # a recoloração não pode corromper a imagem
 
     def test_terminal_palette(self):
         """O próprio Velocitty precisa aceitar a paleta, com texto legível."""
@@ -76,52 +75,51 @@ class Theme(unittest.TestCase):
             from velocitty import palette
         except (ImportError, ValueError):
             self.skipTest("velocitty ausente")
-        with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
-            for variant in palette._read(f"{tmp}/Diolinux.palette").values():
-                palette.build_css(variant)
-                self.assertEqual(len(palette.terminal_colors(variant)), 16)
+        tmp = self.tmp.name
+        for variant in palette._read(f"{tmp}/Diolinux.palette").values():
+            palette.build_css(variant)
+            self.assertEqual(len(palette.terminal_colors(variant)), 16)
 
     def test_icons_keep_their_theme_at_any_size(self):
         """No Nemo, mudar o zoom não pode trocar o desenho de pastas e arquivos."""
         import gi
         gi.require_version("Gtk", "3.0")
         from gi.repository import Gtk
-        with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
-            theme = Gtk.IconTheme()
-            # Uma cópia antiga do tema no sistema não pode trazer o Adwaita de volta.
-            old = pathlib.Path(tmp, "old/Diolinux")
-            old.mkdir(parents=True)
-            (old / "Adwaita").symlink_to("/usr/share/icons/Adwaita")
-            theme.set_search_path([f"{tmp}/icons", f"{tmp}/old", "/usr/share/icons"])
-            theme.set_custom_theme("Diolinux")
-            base = pathlib.Path("/usr/share/icons")
-            for folder in ("Mint-Y-Blue/places/48", "Mint-Y/mimetypes/48"):
-                wrong = set()
-                for name in {f.stem for f in (base / folder).glob("*.png")}:
-                    for scale in (1, 2):
-                        for size in (*range(8, 130, 3), 16, 24, 32, 48, 64, 96, 128, 144, 192, 256, 512):
-                            path = theme.lookup_icon_for_scale(name, size, scale, 0).get_filename()
-                            if "/Mint-Y" not in path:
-                                wrong.add((name, path))
-                self.assertEqual(wrong, set(), folder)
+        tmp = self.tmp.name
+        theme = Gtk.IconTheme()
+        # Uma cópia antiga do tema no sistema não pode trazer o Adwaita de volta.
+        extra = tempfile.TemporaryDirectory()
+        self.addCleanup(extra.cleanup)
+        old = pathlib.Path(extra.name, "Diolinux")
+        old.mkdir()
+        (old / "Adwaita").symlink_to("/usr/share/icons/Adwaita")
+        theme.set_search_path([f"{tmp}/icons", extra.name, "/usr/share/icons"])
+        theme.set_custom_theme("Diolinux")
+        base = pathlib.Path("/usr/share/icons")
+        for folder in ("Mint-Y-Blue/places/48", "Mint-Y/mimetypes/48"):
+            wrong = set()
+            for name in {f.stem for f in (base / folder).glob("*.png")}:
+                for scale in (1, 2):
+                    for size in (*range(8, 130, 3), 16, 24, 32, 48, 64, 96, 128, 144, 192, 256, 512):
+                        path = theme.lookup_icon_for_scale(name, size, scale, 0).get_filename()
+                        if "/Mint-Y" not in path:
+                            wrong.add((name, path))
+            self.assertEqual(wrong, set(), folder)
 
     def test_small_folders_and_switches(self):
         from PIL import Image, ImageChops
-        with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
-            places = pathlib.Path(tmp, "icons/Diolinux/Mint-Y-Blue/places")
-            for name in ("folder", "folder-documents", "user-home"):
-                big, two = (Image.open(places / d / f"{name}.png").convert("RGBA") for d in ("32", "16@2x"))
-                self.assertIsNone(ImageChops.difference(big, two).getbbox(), name)
-                self.assertEqual(Image.open(places / "16" / f"{name}.png").size, (16, 16))
-            for theme in ("Diolinux", "Diolinux-Dark"):
-                css = pathlib.Path(tmp, "themes", theme, "gtk-3.0/gtk.css")
-                files = set(re.findall(r'url\("(assets/diolinux-[^"]+)"\)', css.read_text()))
-                self.assertEqual(len(files), 10)
-                for f in files:
-                    self.assertTrue((css.parent / f).exists(), f)
+        tmp = self.tmp.name
+        places = pathlib.Path(tmp, "icons/Diolinux/Mint-Y-Blue/places")
+        for name in ("folder", "folder-documents", "user-home"):
+            big, two = (Image.open(places / d / f"{name}.png").convert("RGBA") for d in ("32", "16@2x"))
+            self.assertIsNone(ImageChops.difference(big, two).getbbox(), name)
+            self.assertEqual(Image.open(places / "16" / f"{name}.png").size, (16, 16))
+        for theme in ("Diolinux", "Diolinux-Dark"):
+            css = pathlib.Path(tmp, "themes", theme, "gtk-3.0/gtk.css")
+            files = set(re.findall(r'url\("(assets/diolinux-[^"]+)"\)', css.read_text()))
+            self.assertEqual(len(files), 10)
+            for f in files:
+                self.assertTrue((css.parent / f).exists(), f)
         for colors in PALETTE.values():    # o Nemo pinta de branco o que não for opaco
             self.assertRegex(colors["trough"], r"^#[0-9a-f]{6}$")
 

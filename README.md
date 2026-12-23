@@ -21,7 +21,9 @@ Quase tudo vai para a sua pasta pessoal. Com a sua senha, o instalador também
 copia temas, ícones e fonte para `/usr/local/share` (para os programas de
 administrador) e cria `/usr/share/folder-color-switcher/colors.d/Diolinux.json`
 (cores de pastas do Nemo). A desinstalação remove os dois. As preferências
-anteriores ficam em `~/.local/share/diolinux-theme/backup.json`.
+anteriores ficam em `~/.local/share/diolinux-theme/backup.json`, e a lista do que
+foi instalado, em `installed.json`: ao atualizar, o que a versão nova não usa mais
+é apagado.
 
 **Se algo der errado:** `Ctrl+Alt+F3`, entre com seu usuário e execute
 `python3 ~/.local/share/diolinux-theme/installer.py uninstall`.
@@ -38,7 +40,7 @@ linha, menu no centro da tela e atalho de teclado.
 |---|---|
 | `extension/` | Diolinux Glass: blur e cantos arredondados |
 | `applet/` | Diolinux Menu: busca, favoritos em grade, categorias |
-| `theme/` | paleta e estilos aplicados sobre o Mint-Y |
+| `theme/` | cores (`palette.json`), medidas do painel (`metrics.json`) e estilos aplicados sobre o Mint-Y |
 | `wallpapers/`, `fonts/` | arte original e fonte Inter |
 | `tools/` | geradores e sessão aninhada para desenvolver |
 | `tests/` | `tests/run-all.sh` executa tudo |
@@ -70,6 +72,11 @@ retira essa permissão.
 `tools/nested.sh COMANDO` abre um Cinnamon isolado, sem afetar a sua sessão.
 Os temas são gerados por `tools/build-theme.py` a partir do Mint-Y instalado.
 Os testes requerem Pillow e gitleaks.
+
+`cjs tests/rules/run.js` testa em um instante as regras que não dependem da tela
+(busca e grade do menu, forma das janelas, posição do painel). Os outros testes
+usam `tools/bench.py` para conversar com a sessão isolada. Os termos do projeto
+estão em [GLOSSARY.md](GLOSSARY.md).
 
 ### Auditoria visual
 

@@ -10,7 +10,6 @@ cd "$(dirname "$(readlink -f "$0")")"
 [ "$(id -u)" != 0 ] || { echo "Execute como usuário comum, sem sudo." >&2; exit 1; }
 command -v cinnamon >/dev/null || { echo "Este tema requer o Cinnamon." >&2; exit 1; }
 
-colors=/usr/share/folder-color-switcher/colors.d
 mode=dark root=yes
 while [ $# -gt 0 ]; do
   case $1 in
@@ -19,7 +18,7 @@ while [ $# -gt 0 ]; do
     --mode) exec python3 installer.py mode "${2:?informe light ou dark}" ;;
     --uninstall)
       python3 installer.py uninstall
-      if [ -e /usr/local/share/themes/Diolinux ] || [ -e "$colors/Diolinux.json" ]; then
+      if python3 installer.py has-system; then
         echo "Removendo a cópia do sistema (pede a sua senha)…"
         sudo python3 "$PWD/installer.py" system remove || echo "Aviso: restaram arquivos do tema em /usr/local/share."
       fi

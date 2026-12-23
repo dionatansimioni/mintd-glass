@@ -7,6 +7,7 @@ exceto por system, que é opcional.
     installer.py system [remove]        (root) tema para os apps que pedem senha
                                         e menu de cores de pastas do Nemo
     installer.py uninstall              remove tudo e restaura as preferências
+    installer.py has-system             sai com 0 se há arquivos do system
 
 Antes da primeira instalação, as preferências alteradas são salvas em
 ~/.local/share/diolinux-theme/backup.json.
@@ -23,14 +24,7 @@ BACKUP = STATE / "backup.json"
 UUID = "diolinux-glass@diolinux.com.br"
 MENU = "diolinux-menu@diolinux.com.br"
 THEMES = {"light": "Diolinux", "dark": "Diolinux-Dark"}
-# origem no projeto -> destino; temas e ícones são gerados à parte.
-COPIES = {f"extension/{UUID}": DATA / "cinnamon/extensions" / UUID, f"applet/{MENU}": DATA / "cinnamon/applets" / MENU,
-          "fonts": DATA / "fonts/diolinux", "wallpapers": DATA / "backgrounds/diolinux"}
-TERMINAL = DATA / "velocitty/palettes/Diolinux.palette"
 HOME = pathlib.Path.home()
-# ~/.themes, e não ~/.local/share/themes: é o único local que o GTK dentro de um
-# Flatpak também procura.
-INSTALLED = [HOME / ".themes/Diolinux", HOME / ".themes/Diolinux-Dark", DATA / "icons/Diolinux", *COPIES.values()]
 GTK3_CSS, GTK4_CSS = CONFIG / "gtk-3.0/gtk.css", CONFIG / "gtk-4.0/gtk.css"
 # Permissão de leitura para os Flatpaks, inclusive os instalados no futuro.
 FLATPAK_OVERRIDE = DATA / "flatpak/overrides/global"
@@ -89,11 +83,113 @@ def restore_backup():
             s.set_value(key, GLib.Variant.parse(None, value, None, None)) if value else s.reset(key)
 
 
-def locale_files():
-    """Traduções dos xlets: origem .po -> destino .mo."""
-    for folder, uuid in ((f"extension/{UUID}", UUID), (f"applet/{MENU}", MENU)):
-        for po in sorted((ROOT / folder / "po").glob("*.po")):
-            yield po, DATA / "locale" / po.stem / "LC_MESSAGES" / f"{uuid}.mo"
+def user_files(build=None):
+    """O que vai para a pasta do usuário: {destino: origem}. Um conteúdo em bytes
+    é gravado como arquivo. Sem `build`, a pasta do gerador, só os destinos valem.
+
+    Esta lista e a de system_files são a única fonte: instalar, atualizar e
+    remover se guiam por elas.
+    """
+    build = pathlib.Path(build or ROOT)
+    # ~/.themes, e não ~/.local/share/themes: é o único local que o GTK dentro de
+    # um Flatpak também procura.
+    files = {HOME / ".themes" / name: build / "themes" / name for name in THEMES.values()}
+    files.update({
+        DATA / "icons/Diolinux": build / "icons/Diolinux",
+        DATA / "velocitty/palettes/Diolinux.palette": build / "Diolinux.palette",
+        DATA / "fonts/diolinux": ROOT / "fonts",
+        DATA / "backgrounds/diolinux": ROOT / "wallpapers",
+        DATA / "cinnamon/extensions" / UUID: ROOT / "extension" / UUID,
+        DATA / "cinnamon/applets" / MENU: ROOT / "applet" / MENU,
+    })
+    for kind, uuid in (("extension", UUID), ("applet", MENU)):
+        for po in sorted((ROOT / kind / uuid / "po").glob("*.po")):
+            files[DATA / "locale" / po.stem / "LC_MESSAGES" / f"{uuid}.mo"] = compile_po(po.read_text())
+    return files
+
+
+def system_files(build=None):
+    """O que os programas de administrador precisam, para todo o sistema."""
+    build = pathlib.Path(build or ROOT)
+    files = {SYSTEM / "themes" / name: build / "themes" / name for name in THEMES.values()}
+    files.update({SYSTEM / "icons/Diolinux": build / "icons/Diolinux", SYSTEM / "fonts/diolinux": ROOT / "fonts"})
+    # A extensão do Nemo só mostra as cores para temas listados nesta pasta do
+    # sistema. Copiamos a lista do Mint-Y, que é de onde vêm as nossas pastas.
+    if color_list():
+        files[COLORS_DIR / "Diolinux.json"] = json.dumps(
+            {"styles": [{"name": "Diolinux", "icon-themes": color_list()}]}, indent=2).encode()
+    return files
+
+
+class Deployment:
+    """Conjunto de arquivos instalados, com um registro do que foi para o disco.
+
+    O registro permite apagar o que uma versão nova deixou de usar. roots: as
+    pastas em que se instala; nada fora delas é apagado, nem nelas o que não for
+    nosso, mesmo que o registro diga o contrário.
+    """
+
+    def __init__(self, record, roots, known):
+        self.record, self.roots = record, roots
+        self._known = known    # destinos de antes de haver registro
+
+    def installed(self):
+        try:
+            return [pathlib.Path(p) for p in json.loads(self.record.read_text())]
+        except (OSError, ValueError):
+            return [p for p in self._known if os.path.lexists(p)]
+
+    def deploy(self, files):
+        before = self.installed()
+        # Antes de copiar, e com a soma dos dois: se algo falhar no meio, ainda
+        # se sabe tudo o que pode estar no disco.
+        self._write({*before, *files})
+        for dest, source in files.items():
+            self._delete(dest)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(source, bytes):
+                dest.write_bytes(source)
+            elif source.is_dir():
+                shutil.copytree(source, dest, symlinks=True)
+            else:
+                shutil.copyfile(source, dest)
+        for path in before:
+            if path not in files:
+                self._delete(path)
+        self._write(files)
+
+    def remove(self):
+        for path in self.installed():
+            self._delete(path)
+        self.record.unlink(missing_ok=True)
+
+    def _write(self, paths):
+        self.record.parent.mkdir(parents=True, exist_ok=True)
+        self.record.write_text(json.dumps(sorted(map(str, paths)), indent=1))
+
+    def _delete(self, path):
+        ours = "diolinux" in path.name.lower() and ".." not in path.parts and any(r in path.parents for r in self.roots)
+        if not ours:
+            print(f"Aviso: {path} não parece ser do tema e foi mantido.", file=sys.stderr)
+        elif path.is_symlink() or path.is_file():
+            path.unlink()
+        elif path.is_dir():
+            shutil.rmtree(path)
+
+
+def user_deployment():
+    old = [mo for uuid in (UUID, MENU) for mo in DATA.glob(f"locale/*/LC_MESSAGES/{uuid}.mo")]
+    return Deployment(STATE / "installed.json", [HOME / ".themes", DATA], {*user_files(), *old})
+
+
+def system_deployment():
+    return Deployment(SYSTEM / "diolinux-theme/installed.json", [SYSTEM, COLORS_DIR],
+                      {*system_files(), COLORS_DIR / "Diolinux.json"})
+
+
+def build_theme(folder):
+    """Gera em `folder`: themes/, icons/, gtk4-<modo>.css e Diolinux.palette."""
+    subprocess.run([sys.executable, ROOT / "tools/build-theme.py", folder], check=True, stdout=subprocess.DEVNULL)
 
 
 def compile_po(text):
@@ -231,22 +327,11 @@ def refresh_session():
 
 def install(mode):
     save_backup()
-    subprocess.run([sys.executable, ROOT / "tools/build-theme.py", DATA], check=True, stdout=subprocess.DEVNULL)
-    for name in THEMES.values():    # o gerador cria themes/ e icons/ em DATA
-        target = HOME / ".themes" / name
-        target.parent.mkdir(exist_ok=True)
-        shutil.rmtree(target, ignore_errors=True)
-        shutil.move(DATA / "themes" / name, target)
-    for mode_name in THEMES:
-        shutil.move(DATA / f"gtk4-{mode_name}.css", STATE / f"gtk4-{mode_name}.css")
-    TERMINAL.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(DATA / TERMINAL.name, TERMINAL)
-    for src, dest in COPIES.items():
-        shutil.rmtree(dest, ignore_errors=True)
-        shutil.copytree(ROOT / src, dest)
-    for po, mo in locale_files():
-        mo.parent.mkdir(parents=True, exist_ok=True)
-        mo.write_bytes(compile_po(po.read_text()))
+    with tempfile.TemporaryDirectory() as tmp:
+        build_theme(tmp)
+        user_deployment().deploy(user_files(tmp))
+        for name in THEMES:    # set_mode escolhe entre eles, também depois
+            shutil.copyfile(pathlib.Path(tmp, f"gtk4-{name}.css"), STATE / f"gtk4-{name}.css")
     subprocess.run(["fc-cache", "-f", DATA / "fonts"], check=False)
     set_user_css(GTK3_CSS, (ROOT / "theme/user-gtk-3.0.css").read_text() + swatch_css())
     set_flatpak_access(True)
@@ -271,35 +356,25 @@ def uninstall():
     set_user_css(GTK4_CSS, "")
     set_flatpak_access(False)
     Gio.Settings.sync()
-    for path in INSTALLED + [STATE]:
-        shutil.rmtree(path, ignore_errors=True)
-    TERMINAL.unlink(missing_ok=True)
-    for uuid in (UUID, MENU):
-        for mo in DATA.glob(f"locale/*/LC_MESSAGES/{uuid}.mo"):
-            mo.unlink()
+    user_deployment().remove()
+    shutil.rmtree(STATE, ignore_errors=True)
     subprocess.run(["fc-cache", "-f"], check=False)
 
 
-def system_files(remove=False):
+def install_system(remove=False):
     """Copia temas, ícones e fonte para todo o sistema (exige root).
 
     Gera tudo de novo em vez de copiar da pasta do usuário: nada do que o root
     vai ler depende de arquivos que outro programa possa ter alterado.
     """
-    themes = [SYSTEM / "themes" / name for name in THEMES.values()]
-    icons, fonts = SYSTEM / "icons/Diolinux", SYSTEM / "fonts/diolinux"
-    for path in [*themes, icons, fonts]:
-        shutil.rmtree(path, ignore_errors=True)
-    if not remove:
+    if remove:
+        system_deployment().remove()
+        shutil.rmtree(SYSTEM / "diolinux-theme", ignore_errors=True)
+    else:
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, ROOT / "tools/build-theme.py", tmp], check=True, stdout=subprocess.DEVNULL)
-            for path in themes:
-                shutil.copytree(pathlib.Path(tmp, "themes", path.name), path, symlinks=True)
-            shutil.copytree(pathlib.Path(tmp, "icons/Diolinux"), icons, symlinks=True)
-        shutil.copytree(ROOT / "fonts", fonts)
+            build_theme(tmp)
+            system_deployment().deploy(system_files(tmp))
     subprocess.run(["fc-cache", "-f", SYSTEM / "fonts"], check=False)
-    if COLORS_DIR.is_dir():
-        folder_colors(remove)
 
 
 def color_list():
@@ -327,19 +402,6 @@ def swatch_css():
     return "".join(rules)
 
 
-def folder_colors(remove=False):
-    """Registra o tema de ícones no folder-color-switcher (exige root).
-
-    A extensão do Nemo só mostra as cores para temas listados nesta pasta do
-    sistema. Copiamos a lista do Mint-Y, que é de onde vêm as nossas pastas.
-    """
-    target = COLORS_DIR / "Diolinux.json"
-    if remove:
-        target.unlink(missing_ok=True)
-    elif color_list():
-        target.write_text(json.dumps({"styles": [{"name": "Diolinux", "icon-themes": color_list()}]}, indent=2))
-
-
 def main(argv):
     action, mode = (argv + ["", ""])[:2]
     if action == "install" and mode in ("", "light", "dark"):
@@ -348,8 +410,10 @@ def main(argv):
         set_mode(mode)
     elif action == "system" and mode in ("", "remove"):
         os.umask(0o022)
-        system_files(mode == "remove")
+        install_system(mode == "remove")
         return
+    elif action == "has-system" and not mode:
+        sys.exit(not system_deployment().installed())
     elif action == "uninstall" and not mode:
         uninstall()
     else:

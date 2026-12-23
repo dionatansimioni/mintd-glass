@@ -75,9 +75,11 @@ class Translations(unittest.TestCase):
         import gettext, io, json
         sys.path.insert(0, str(ROOT))
         import installer
-        for po, mo in installer.locale_files():
-            tr = gettext.GNUTranslations(io.BytesIO(installer.compile_po(po.read_text())))
-            schema = json.loads((po.parent.parent / "settings-schema.json").read_text())
+        translations = {dest: source for dest, source in installer.user_files().items() if dest.suffix == ".mo"}
+        self.assertEqual({mo.stem for mo in translations}, {installer.UUID, installer.MENU})
+        for mo, content in translations.items():
+            tr = gettext.GNUTranslations(io.BytesIO(content))
+            schema = json.loads(next(ROOT.glob(f"*/{mo.stem}/settings-schema.json")).read_text())
             texts = [v["description"] for v in schema.values() if "description" in v] + [o for v in schema.values() for o in v.get("options", {})]
             self.assertTrue(texts)
             for text in texts:
@@ -88,15 +90,76 @@ class System(unittest.TestCase):
     def test_copy_and_remove(self):
         sys.path.insert(0, str(ROOT))
         import installer
+        from unittest import mock
         with tempfile.TemporaryDirectory() as tmp:
-            installer.SYSTEM, installer.COLORS_DIR = pathlib.Path(tmp, "share"), pathlib.Path(tmp, "ausente")
-            installer.SYSTEM.mkdir()
-            installer.system_files()
-            for path in ("themes/Diolinux/gtk-3.0/gtk.css", "themes/Diolinux-Dark/gtk-3.0/gtk.css", "icons/Diolinux/index.theme", "fonts/diolinux"):
-                self.assertTrue((installer.SYSTEM / path).exists(), path)
-            installer.system_files(remove=True)
-            self.assertEqual([p for p in installer.SYSTEM.rglob("*iolinux*")], [])
-        installer.COLORS_DIR = pathlib.Path("/usr/share/folder-color-switcher/colors.d")
+            share, colors = pathlib.Path(tmp, "share"), pathlib.Path(tmp, "colors.d")
+            share.mkdir(); colors.mkdir()
+            (colors / "Mint-Y.json").write_text('{"styles": [{"name": "Mint-Y", "icon-themes": [{"theme": "Mint-Y-Blue", "color": "#00f"}]}]}')
+            with mock.patch.multiple(installer, SYSTEM=share, COLORS_DIR=colors):
+                self.assertEqual(installer.system_deployment().installed(), [])
+                installer.install_system()
+                for path in ("themes/Diolinux/gtk-3.0/gtk.css", "themes/Diolinux-Dark/gtk-3.0/gtk.css", "icons/Diolinux/index.theme", "fonts/diolinux"):
+                    self.assertTrue((share / path).exists(), path)
+                self.assertIn('"Diolinux"', (colors / "Diolinux.json").read_text())
+                # Uma cópia de antes de haver registro também precisa ser reconhecida.
+                (share / "diolinux-theme/installed.json").unlink()
+                self.assertEqual(len(installer.system_deployment().installed()), 5)
+                installer.install_system(remove=True)
+            self.assertEqual([p for p in pathlib.Path(tmp).rglob("*iolinux*")], [])
+            self.assertTrue((colors / "Mint-Y.json").exists())
+
+
+class Record(unittest.TestCase):
+    """O registro do que foi instalado, em uma pasta de teste."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT))
+        import installer
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.outside = pathlib.Path(tmp.name, "root"), pathlib.Path(tmp.name, "fora")
+        self.root.mkdir(); self.outside.mkdir()
+        self.record = self.root / "installed.json"
+        self.make = lambda known=(): installer.Deployment(self.record, [self.root], known)
+
+    def left(self):
+        return sorted(str(p.relative_to(self.root)) for p in self.root.rglob("*") if p != self.record and not p.is_dir())
+
+    def test_update_removes_what_is_no_longer_used(self):
+        self.make().deploy({self.root / "a/diolinux-velho": b"1", self.root / "a/diolinux-fica": b"1"})
+        self.make().deploy({self.root / "a/diolinux-fica": b"2", self.root / "b/diolinux-novo": b"2"})
+        self.assertEqual(self.left(), ["a/diolinux-fica", "b/diolinux-novo"])
+        self.assertEqual((self.root / "a/diolinux-fica").read_bytes(), b"2")
+        self.make().remove()
+        self.assertEqual(self.left(), [])
+
+    def test_never_deletes_what_is_not_ours(self):
+        import json
+        mine = [self.root / "documento.txt", self.outside / "diolinux.txt", self.root / "Diolinux/../../fora/diolinux.txt"]
+        for path in mine[:2]:
+            path.write_text("do usuário")
+        self.record.write_text(json.dumps([str(p) for p in mine]))
+        self.make().remove()
+        self.assertTrue(all(p.exists() for p in mine[:2]))
+
+    def test_link_is_removed_but_not_followed(self):
+        (self.outside / "arquivo").write_text("fora")
+        (self.root / "diolinux").symlink_to(self.outside)
+        self.make().deploy({self.root / "diolinux": b"novo"})
+        self.assertTrue((self.outside / "arquivo").exists())
+        self.assertEqual((self.root / "diolinux").read_bytes(), b"novo")
+
+    def test_interrupted_install_can_still_be_removed(self):
+        with self.assertRaises(FileNotFoundError):
+            self.make().deploy({self.root / "diolinux-1": b"1", self.root / "diolinux-2": self.outside / "inexistente"})
+        self.make().remove()
+        self.assertEqual(self.left(), [])
+
+    def test_damaged_record_falls_back_to_the_known_places(self):
+        old = self.root / "diolinux-antigo"
+        old.write_text("1"); self.record.write_text("{quebrado")
+        self.make([old]).remove()
+        self.assertEqual(self.left(), [])
 
 
 class FolderColors(unittest.TestCase):
