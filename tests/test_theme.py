@@ -164,6 +164,31 @@ class Theme(unittest.TestCase):
                 errors.append(str(e))
             self.assertEqual([e for e in errors if "deprecated" not in e.lower()], [], f)
 
+    def test_nemo_sidebar_selection_is_glass(self):
+        """A lateral do Nemo não pode usar o azul do Mint-Y, que é o dos arquivos selecionados."""
+        script = """
+import sys, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+Gtk.init([])
+css = Gtk.CssProvider(); css.load_from_path(sys.argv[1])
+def box(cls, child):
+    b = Gtk.Box(); b.add(child); b.get_style_context().add_class(cls); return b
+for cls in ("places-treeview", "arquivos"):
+    tree = Gtk.TreeView(); tree.get_style_context().add_class(cls)
+    tree.get_style_context().add_class("cell")    # como o GTK desenha cada linha
+    window = Gtk.OffscreenWindow(); window.get_style_context().add_class("nemo-window")
+    window.add(box("sidebar" if cls == "places-treeview" else "nemo-window-pane", tree))
+    context = tree.get_style_context()
+    Gtk.StyleContext.add_provider_for_screen(window.get_screen(), css, 900)
+    context.set_state(Gtk.StateFlags.SELECTED | Gtk.StateFlags.FOCUSED)
+    print(round(context.get_background_color(context.get_state()).alpha, 2))
+"""
+        for theme, alpha in (("MintD-Glass", "0.16"), ("MintD-Glass-Dark", "0.2")):
+            css = pathlib.Path(self.tmp.name, "themes", theme, "gtk-3.0/gtk.css")
+            out = subprocess.run([sys.executable, "-W", "ignore", "-c", script, css], capture_output=True, text=True)
+            self.assertEqual(out.stdout.split(), [alpha, "1.0"], out.stderr[-600:])
+
 
 if __name__ == "__main__":
     unittest.main()

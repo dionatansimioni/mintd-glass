@@ -24,7 +24,8 @@ notebook, notebook > stack, notebook > header, notebook > header.top { backgroun
 .view:not(:selected), iconview:not(:selected), textview > text:not(:selected), treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: {{view}}; }
 .sidebar .view:not(:selected), .sidebar iconview:not(:selected),
 .sidebar treeview.view:not(:selected):not(.progressbar):not(.trough) { background-color: transparent; }
-.sidebar row:selected, .sidebar .view:selected, placessidebar row:selected, stacksidebar row:selected { background-color: {{accent}}; color: {{on_accent}}; }
+/* Onde a pessoa está: realce de vidro, como a categoria ativa do menu. */
+.sidebar row:selected, .sidebar .view:selected, placessidebar row:selected, stacksidebar row:selected { background-color: {{pressed}}; color: {{fg}}; }
 .sidebar row:hover:not(:selected), placessidebar row:hover:not(:selected), stacksidebar row:hover:not(:selected) { background-color: {{hover}}; }
 
 scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, scrolledwindow undershoot.right { background-image: none; background-color: transparent; }
@@ -129,7 +130,9 @@ button.suggested-action:not(:disabled):active { background-color: shade({{accent
 .nemo-window .places-treeview { -GtkTreeView-vertical-separator: 11; -NemoPlacesTreeView-disk-full-bg-color: {{trough}};    /* só aceita cor opaca */ -NemoPlacesTreeView-disk-full-fg-color: {{highlight}};
   -NemoPlacesTreeView-disk-full-bar-width: 4; -NemoPlacesTreeView-disk-full-bar-radius: 2; -NemoPlacesTreeView-disk-full-bottom-padding: -5; }
 .nemo-window .places-treeview.view.cell:hover:not(:selected) { background-color: {{hover}}; }
-.nemo-window .places-treeview.view:selected { background-color: {{accent}}; color: {{on_accent}}; }
+/* Precisa superar ".nemo-window .sidebar .view.cell:selected", do Mint-Y. Cada linha
+   tem quatro colunas, então arredondar criaria emendas entre elas. */
+.nemo-window .sidebar .places-treeview.view.cell:selected { background-color: {{pressed}}; color: {{fg}}; }
 .nemo-window .nemo-window-pane .view:selected, .nemo-window .nemo-window-pane iconview:selected { background-color: {{accent}}; color: {{on_accent}}; }
 .nemo-window .nemo-window-pane widget.entry { border-radius: 6px; border-color: {{accent}}; }
 
