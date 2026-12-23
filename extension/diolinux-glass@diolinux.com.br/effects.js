@@ -28,7 +28,10 @@ class DiolinuxBlurPass extends Cinnamon.GLSLEffect {
                 sum += w * texture2D(cogl_sampler0, uv - blur_step * x);
                 total += 2.0 * w;
             }
-            cogl_color_out = sum / total;`, true);
+            cogl_color_out = sum / total;
+            // Sobre janelas translúcidas o alfa sai menor que 1 e deixaria ver
+            // o original nítido por trás do blur.
+            cogl_color_out.a = 1.0;`, true);
     }
 
     // width/height: tamanho da textura; sigma: desvio padrão, em pixels dela.

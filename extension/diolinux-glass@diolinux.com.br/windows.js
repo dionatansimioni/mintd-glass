@@ -1,24 +1,21 @@
-// Cantos arredondados em todas as janelas, inclusive nos inferiores.
+// Cuida das janelas: cantos arredondados em todas e blur nas translúcidas.
 
 const Meta = imports.gi.Meta;
 const Me = imports.ui.extension.getCurrentExtension();
 const { RoundedCorners } = Me.imports.effects;
+const { WindowBlur } = Me.imports.blur;
 
 const NAME = 'diolinux-rounded-corners';
 const ROUNDED_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG,
                        Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 
-var WindowCorners = class {
-    constructor(radius) {
-        this._radius = radius;
-        this._windows = new Map();   // MetaWindowActor -> ids de sinais
+var WindowDecorator = class {
+    // options: { corners, cornerRadius, blur, blurRadius, blurClasses }
+    constructor(options) {
+        this._opts = options;
+        this._windows = new Map();   // MetaWindowActor -> { win, winIds, actorIds, blur }
         this._mapId = global.window_manager.connect('map', (wm, actor) => this._track(actor));
         global.get_window_actors().forEach(a => this._track(a));
-    }
-
-    setRadius(radius) {
-        this._radius = radius;
-        for (let actor of this._windows.keys()) this._sync(actor);
     }
 
     _track(actor) {
@@ -26,20 +23,31 @@ var WindowCorners = class {
         if (this._windows.has(actor) || !win || !ROUNDED_TYPES.includes(win.get_window_type()))
             return;
         let sync = () => this._sync(actor);
-        this._windows.set(actor, {
+        let data = {
             win,
+            blur: null,
             winIds: ['size-changed', 'notify::fullscreen', 'notify::maximized-horizontally',
                      'notify::maximized-vertically'].map(s => win.connect(s, sync)),
             actorIds: [actor.connect('notify::allocation', sync),
                        actor.connect('destroy', () => this._untrack(actor, true))],
-        });
+        };
+        this._windows.set(actor, data);
+        let o = this._opts;
+        if (o.blur && o.blurClasses.includes((win.get_wm_class() || '').toLowerCase()))
+            data.blur = new WindowBlur(actor, o.blurRadius, o.corners ? o.cornerRadius : 0);
         sync();
     }
 
+    // A superfície da janela; o blur também é filho do mesmo ator.
+    _surface(actor) {
+        return actor.get_children().find(c => c.toString().includes('MetaSurfaceActor'));
+    }
+
     _sync(actor) {
-        let { win } = this._windows.get(actor);
-        let surface = actor.get_first_child();
-        if (!surface) return;
+        let { win, blur } = this._windows.get(actor);
+        if (blur) blur.sync();
+        let surface = this._surface(actor);
+        if (!surface || !this._opts.corners) return;
         let effect = surface.get_effect(NAME);
 
         // Janela encostada nas bordas da tela fica reta, como se espera.
@@ -54,7 +62,7 @@ var WindowCorners = class {
         let f = win.get_frame_rect(), b = win.get_buffer_rect();
         let [x, y] = [f.x - b.x, f.y - b.y];
         effect.update(surface.width, surface.height,
-                      [x, y, x + f.width, y + f.height], this._radius);
+                      [x, y, x + f.width, y + f.height], this._opts.cornerRadius);
     }
 
     _untrack(actor, destroyed = false) {
@@ -62,10 +70,11 @@ var WindowCorners = class {
         if (!data) return;
         this._windows.delete(actor);
         data.winIds.forEach(id => data.win.disconnect(id));
+        if (data.blur) data.blur.destroy(destroyed);
         if (destroyed) return;
         data.actorIds.forEach(id => actor.disconnect(id));
-        let surface = actor.get_first_child();
-        if (surface) surface.remove_effect_by_name(NAME);
+        let surface = this._surface(actor);
+        if (surface && surface.get_effect(NAME)) surface.remove_effect_by_name(NAME);
     }
 
     destroy() {

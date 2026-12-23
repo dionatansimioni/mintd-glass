@@ -3,13 +3,15 @@
 Medem pixels da tela aninhada, e não só o estado interno dos objetos.
 """
 import json, os, pathlib, re, subprocess, sys, time
-from PIL import Image
+
+from PIL import Image, ImageChops
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UUID = "diolinux-glass@diolinux.com.br"
 NEST = pathlib.Path(os.environ["NEST_DIR"])
 FIND = 'global.get_window_actors().find(a=>a.meta_window.get_wm_class()=="square_window.py")'
 EFFECT = 'diolinux-rounded-corners'
+GROUP = sys.argv[1] if len(sys.argv) > 1 else "tudo"
 failures = []
 
 
@@ -61,32 +63,52 @@ try:
     time.sleep(0.5)
     js(f"({FIND}).meta_window.move_frame(false,500,120);1")
     time.sleep(0.5)
-    frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
-    print("     efeito:", js(f"JSON.stringify(({FIND}).get_first_child().get_effect('{EFFECT}').last)"), "janela:", frame)
-    state = corner_state(shot("cantos"), frame)
-    check("quatro cantos recortados (raio 12)", all(not tip and inside for tip, inside in state), state)
+    if GROUP in ("tudo", "janelas"):
+        frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
+        print("     efeito:", js(f"JSON.stringify(({FIND}).get_first_child().get_effect('{EFFECT}').last)"), "janela:", frame)
+        state = corner_state(shot("cantos"), frame)
+        check("quatro cantos recortados (raio 12)", all(not tip and inside for tip, inside in state), state)
 
-    js(f"({FIND}).meta_window.move_resize_frame(false,520,140,500,360);1")
-    time.sleep(0.6)
-    frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
-    state = corner_state(shot("cantos-redimensionada"), frame)
-    check("cantos acompanham o redimensionamento", all(not t and i for t, i in state), state)
+        js(f"({FIND}).meta_window.move_resize_frame(false,520,140,500,360);1")
+        time.sleep(0.6)
+        frame = json.loads(js(f"var f=({FIND}).meta_window.get_frame_rect();JSON.stringify([f.x,f.y,f.width,f.height])"))
+        state = corner_state(shot("cantos-redimensionada"), frame)
+        check("cantos acompanham o redimensionamento", all(not t and i for t, i in state), state)
 
-    js(f"({FIND}).meta_window.maximize(3);1")
-    check("maximizada fica reta", wait(f"!({FIND}).get_first_child().get_effect('{EFFECT}')"))
-    js(f"({FIND}).meta_window.unmaximize(3);1")
-    check("restaurada volta a arredondar", wait(f"!!({FIND}).get_first_child().get_effect('{EFFECT}')"))
+        js(f"({FIND}).meta_window.maximize(3);1")
+        check("maximizada fica reta", wait(f"!({FIND}).get_first_child().get_effect('{EFFECT}')"))
+        js(f"({FIND}).meta_window.unmaximize(3);1")
+        check("restaurada volta a arredondar", wait(f"!!({FIND}).get_first_child().get_effect('{EFFECT}')"))
 
-    js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("appmenu-background"));menu._delegate.open(false);1')
-    time.sleep(0.6)
-    check("blur imediatamente abaixo do menu", js("var p=menu.get_previous_sibling();p.get_n_children()==1&&p.visible&&p.width==menu.width") == "true")
-    shot("menu")
+    nemo = 'global.get_window_actors().find(a=>a.meta_window.get_wm_class()=="nemo")'
+    files = subprocess.Popen(["nemo", "--no-desktop", "/usr/share"], stderr=subprocess.DEVNULL)
+    check("Nemo mapeado", wait(f"!!({nemo})"))
+    js(f"({nemo}).meta_window.move_resize_frame(false,60,60,820,560);1")
+    time.sleep(1)
+    check("Nemo tem blur abaixo da superfície", js(f"var k=({nemo}).get_children();k.length==2&&k[1].toString().includes('MetaSurfaceActor')") == "true")
+    check("janela opaca não recebe blur", js(f"({FIND}).get_n_children()==1") == "true")
+    shot("nemo")
 
-    # Vazamento: abrir e fechar não pode acumular atores.
-    count = "imports.ui.main.uiGroup.get_n_children()"
-    js("menu._delegate.close(false);1"); before = js(count)
-    js("for(let i=0;i<30;i++){menu._delegate.open(false);menu._delegate.close(false)};1")
-    check("abrir/fechar o menu 30x não acumula atores", js(count) == before, f"{before} -> {js(count)}")
+    if GROUP in ("tudo", "menu"):
+        js('var menu=imports.ui.main.uiGroup.get_children().find(a=>a.has_style_class_name&&a.has_style_class_name("appmenu-background"));menu._delegate.open(false);1')
+        time.sleep(0.6)
+        check("blur imediatamente abaixo do menu", js("var p=menu.get_previous_sibling();p.get_n_children()==1&&p.visible&&p.width==menu.width") == "true")
+        shot("menu")
+        # Sem o conteúdo do menu sobra só fundo + blur: não pode haver borda nítida,
+        # nem com uma janela translúcida (Nemo) atrás.
+        js("menu.get_child().opacity=0;1")
+        time.sleep(0.4)
+        x, y, w, h = json.loads(js("JSON.stringify([menu.x,menu.y,menu.width,menu.height])"))
+        px = shot("menu-vazio").convert("L").crop((int(x) + 20, int(y) + 20, int(x + w) - 20, int(y + h) - 20))
+        sharp = ImageChops.difference(px, ImageChops.offset(px, 1, 0)).crop((1, 0, px.width, px.height)).getextrema()[1]
+        check("nada nítido atrás do menu", sharp <= 8, f"maior salto entre pixels vizinhos: {sharp}")
+        js("menu.get_child().opacity=255;1")
+
+        # Vazamento: abrir e fechar não pode acumular atores.
+        count = "imports.ui.main.uiGroup.get_n_children()"
+        js("menu._delegate.close(false);1"); before = js(count)
+        js("for(let i=0;i<30;i++){menu._delegate.open(false);menu._delegate.close(false)};1")
+        check("abrir/fechar o menu 30x não acumula atores", js(count) == before, f"{before} -> {js(count)}")
 
     js("imports.gi.Gio.Settings.new('org.cinnamon').set_strv('enabled-extensions',[]);1")
     check("desativar remove a extensão", wait("imports.ui.extensionSystem.runningExtensions.length==0"))
@@ -94,10 +116,13 @@ try:
     left = js("imports.ui.main.uiGroup.get_children().filter(c=>c.get_effects().length).length")
     check("desativar remove os blurs", left == "0", left)
 
+    check("desativar remove o blur do Nemo", js(f"({nemo}).get_n_children()") == "1")
+
     log = pathlib.Path(os.environ["NEST_LOG"]).read_text(errors="replace")
     bad = [l for l in log.splitlines() if re.search(r"JS ERROR|LookingGlass/(error|trace)|compilation failed|Failed to link|already disposed", l)]
     check("log sem erros de JS ou de shader", not bad, " | ".join(bad[:3])[:400])
 finally:
     app.terminate()
+    subprocess.run(["nemo", "-q"], stderr=subprocess.DEVNULL)
 print(f"\n{len(failures)} falha(s)")
 sys.exit(bool(failures))

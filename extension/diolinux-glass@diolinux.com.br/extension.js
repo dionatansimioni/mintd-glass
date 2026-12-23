@@ -5,21 +5,22 @@ const Main = imports.ui.main;
 const Settings = imports.ui.settings;
 const Me = imports.ui.extension.getCurrentExtension();
 const { BlurBehind } = Me.imports.blur;
-const { WindowCorners } = Me.imports.corners;
+const { WindowDecorator } = Me.imports.windows;
 
 let instance = null;
 
 class DiolinuxGlass {
     constructor(uuid) {
         this._blurs = new Map();   // ator -> BlurBehind
-        this._corners = null;
+        this._windows = null;
         this.settings = new Settings.ExtensionSettings(this, uuid);
-        this.settings.bind('blur-enabled', 'blurEnabled', () => this._applyBlur());
-        this.settings.bind('blur-radius', 'blurRadius', () => this._blurs.forEach(b => b.setRadius(this.blurRadius)));
-        this.settings.bind('corners-enabled', 'cornersEnabled', () => this._applyCorners());
-        this.settings.bind('corner-radius', 'cornerRadius', () => this._corners && this._corners.setRadius(this.cornerRadius));
-        this._applyBlur();
-        this._applyCorners();
+        let all = () => { this._applyBlur(); this._applyWindows(); };
+        this.settings.bind('blur-enabled', 'blurEnabled', all);
+        this.settings.bind('blur-radius', 'blurRadius', all);
+        this.settings.bind('blur-windows', 'blurWindows', () => this._applyWindows());
+        this.settings.bind('corners-enabled', 'cornersEnabled', () => this._applyWindows());
+        this.settings.bind('corner-radius', 'cornerRadius', () => this._applyWindows());
+        all();
     }
 
     _applyBlur() {
@@ -43,7 +44,7 @@ class DiolinuxGlass {
         actor.connect('destroy', () => {
             let blur = this._blurs.get(actor);
             this._blurs.delete(actor);
-            if (blur) { blur._ids = []; blur.destroy(); }
+            if (blur) blur.destroy(true);
         });
     }
 
@@ -59,14 +60,20 @@ class DiolinuxGlass {
         this._blurs.clear();
     }
 
-    _applyCorners() {
-        if (this._corners) this._corners.destroy();
-        this._corners = this.cornersEnabled ? new WindowCorners(this.cornerRadius) : null;
+    _applyWindows() {
+        if (this._windows) this._windows.destroy();
+        this._windows = new WindowDecorator({
+            corners: this.cornersEnabled,
+            cornerRadius: this.cornerRadius,
+            blur: this.blurEnabled,
+            blurRadius: this.blurRadius,
+            blurClasses: this.blurWindows.toLowerCase().split(',').map(c => c.trim()).filter(c => c),
+        });
     }
 
     destroy() {
         this._clearBlur();
-        if (this._corners) this._corners.destroy();
+        if (this._windows) this._windows.destroy();
         this.settings.finalize();
     }
 }

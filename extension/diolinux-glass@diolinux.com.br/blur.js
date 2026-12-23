@@ -1,21 +1,21 @@
-// Blur do que está atrás de um ator do Cinnamon (painel, menu, aviso).
+// Blur do que está atrás de um ator.
 //
-// O Muffin não oferece "blur behind". Aqui, um ator irmão é colocado logo
-// abaixo do alvo e contém um clone das janelas + wallpaper, reduzido e
-// desfocado:   frame (cantos) > reduced (1/SCALE, blur H+V) > clone
+// O Muffin não oferece "blur behind". Aqui, um ator colocado logo abaixo do
+// alvo contém um clone da cena, reduzido e desfocado:
+//     frame (cantos) > reduced (1/SCALE, blur H+V) > clone da fonte
 
 const Clutter = imports.gi.Clutter;
+const Main = imports.ui.main;
 const Me = imports.ui.extension.getCurrentExtension();
 const { BlurPass, RoundedCorners } = Me.imports.effects;
 
 const SCALE = 4;    // reduzir antes de desfocar custa ~1/16 dos pixels
 const PAD = 16;     // margem, em pixels reduzidos, para a borda não escurecer
 
-var BlurBehind = class {
-    constructor(target, radius) {
-        this.target = target;
-        this._ids = [];
-
+// Retângulo desfocado, sem saber quem é o alvo.
+class BlurSurface {
+    // source: ator que cobre o palco e será reduzido e desfocado
+    constructor(source, radius) {
         this.frame = new Clutter.Actor({ clip_to_allocation: true, reactive: false });
         this._corners = new RoundedCorners();
         this.frame.add_effect(this._corners);
@@ -25,22 +25,42 @@ var BlurBehind = class {
         this._passes = [new BlurPass(true), new BlurPass(false)];
         this._passes.forEach(p => this._reduced.add_effect(p));
 
-        this._clone = new Clutter.Clone({ source: global.window_group });
-        this._clone.set_scale(1 / SCALE, 1 / SCALE);
-        this._reduced.add_child(this._clone);
+        this._source = source;
+        source.set_scale(1 / SCALE, 1 / SCALE);
+        this._reduced.add_child(source);
         this.frame.add_child(this._reduced);
+        this.radius = radius;
+    }
 
-        this.setRadius(radius);
-        this._restack();
-        for (let sig of ['notify::allocation', 'notify::visible', 'notify::opacity',
-                         'notify::translation-x', 'notify::translation-y', 'style-changed'])
-            this._ids.push(target.connect(sig, () => this.sync()));
+    // Posição no pai (x, y), tamanho e posição correspondente no palco.
+    place(x, y, w, h, stageX, stageY, cornerRadius) {
+        this.frame.set_position(x, y);
+        this.frame.set_size(w, h);
+        let rw = Math.ceil(w / SCALE) + 2 * PAD, rh = Math.ceil(h / SCALE) + 2 * PAD;
+        this._reduced.set_size(rw, rh);
+        this._reduced.set_position(-PAD * SCALE, -PAD * SCALE);
+        this._source.set_position(PAD - stageX / SCALE, PAD - stageY / SCALE);
+        this._passes.forEach(p => p.update(rw, rh, this.radius / SCALE));
+        this._corners.update(w, h, [0, 0, w, h], cornerRadius);
+    }
+}
+
+// Blur atrás de painel e menus: mostra janelas e wallpaper.
+var BlurBehind = class {
+    constructor(target, radius) {
+        this.target = target;
+        this._surface = new BlurSurface(new Clutter.Clone({ source: global.window_group }), radius);
+        this.frame = this._surface.frame;
+        this._ids = ['notify::allocation', 'notify::visible', 'notify::opacity',
+                     'notify::translation-x', 'notify::translation-y', 'style-changed']
+            .map(sig => target.connect(sig, () => this.sync()));
         this._ids.push(target.connect('parent-set', () => this._restack()));
+        this._restack();
         this.sync();
     }
 
     setRadius(radius) {
-        this._sigma = radius / SCALE;
+        this._surface.radius = radius;
         this.sync();
     }
 
@@ -67,26 +87,49 @@ var BlurBehind = class {
         let m = side => node ? node.get_margin(side) : 0;
         let [top, right, bottom, left] = [m(0), m(1), m(2), m(3)];
         let x = box.x1 + left, y = box.y1 + top;
-        w = Math.max(1, w - left - right);
-        h = Math.max(1, h - top - bottom);
-
         this.frame.opacity = t.opacity;
-        this.frame.set_position(x, y);
         this.frame.set_translation(t.translation_x, t.translation_y, 0);
-        this.frame.set_size(w, h);
-
-        let rw = Math.ceil(w / SCALE) + 2 * PAD, rh = Math.ceil(h / SCALE) + 2 * PAD;
-        this._reduced.set_size(rw, rh);
-        this._reduced.set_position(-PAD * SCALE, -PAD * SCALE);
-        this._clone.set_position(PAD - (x + t.translation_x) / SCALE,
-                                 PAD - (y + t.translation_y) / SCALE);
-        this._passes.forEach(p => p.update(rw, rh, this._sigma));
-        this._corners.update(w, h, [0, 0, w, h], node ? node.get_border_radius(0) : 0);
+        this._surface.place(x, y, Math.max(1, w - left - right), Math.max(1, h - top - bottom),
+                            x + t.translation_x, y + t.translation_y,
+                            node ? node.get_border_radius(0) : 0);
     }
 
-    destroy() {
-        this._ids.forEach(id => this.target.disconnect(id));
+    // targetGone: o alvo já foi destruído e seus sinais não existem mais.
+    destroy(targetGone = false) {
+        if (!targetGone) this._ids.forEach(id => this.target.disconnect(id));
         this._ids = [];
         this.frame.destroy();
+    }
+};
+
+// Blur atrás de janelas translúcidas. Mostra só o wallpaper: clonar as janelas
+// de dentro de uma delas seria recursivo, e assim o custo fica previsível.
+var WindowBlur = class {
+    constructor(actor, radius, cornerRadius) {
+        this._actor = actor;
+        this._win = actor.meta_window;
+        this._corner = cornerRadius;
+        this._surface = new BlurSurface(Main.createFullScreenBackground(), radius);
+        actor.insert_child_at_index(this._surface.frame, 0);
+        this._winIds = ['size-changed', 'position-changed'].map(s => this._win.connect(s, () => this.sync()));
+        this._actorIds = [actor.connect('notify::allocation', () => this.sync())];
+        this.sync();
+    }
+
+    setRadius(radius) { this._surface.radius = radius; this.sync(); }
+    setCornerRadius(radius) { this._corner = radius; this.sync(); }
+
+    sync() {
+        let f = this._win.get_frame_rect(), b = this._win.get_buffer_rect();
+        let square = this._win.is_fullscreen() || this._win.maximized_horizontally || this._win.maximized_vertically;
+        if (f.width > 0 && f.height > 0)
+            this._surface.place(f.x - b.x, f.y - b.y, f.width, f.height, f.x, f.y, square ? 0 : this._corner);
+    }
+
+    destroy(targetGone = false) {
+        this._winIds.forEach(id => this._win.disconnect(id));
+        if (targetGone) return;    // o frame é filho da janela e morre com ela
+        this._actorIds.forEach(id => this._actor.disconnect(id));
+        this._surface.frame.destroy();
     }
 };
