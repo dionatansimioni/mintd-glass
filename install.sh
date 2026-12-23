@@ -34,4 +34,4 @@ if [ $root = yes ]; then
   echo "Opcional: aplicar o tema também aos programas de administrador e às cores de pastas do Nemo (pede a sua senha)…"
   sudo python3 "$PWD/installer.py" system || echo "Aviso: sem isso, programas como Timeshift e Firewall ficam sem o tema."
 fi
-echo "Pronto. Feche e abra o Nemo; se algo não atualizar, encerre a sessão e entre de novo."
+echo "Pronto. Feche e abra o Nemo e todas as janelas do terminal; se algo não atualizar, encerre a sessão e entre de novo."
