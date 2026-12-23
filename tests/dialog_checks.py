@@ -91,9 +91,11 @@ time.sleep(0.3)
 search = int(js("ap._tileColumns"))
 check("busca usa a largura toda da grade", search > columns, f"{columns} -> {search} colunas")
 js("ap._entry.set_text('');1")
-symbolic = "ap._categoryButtons.filter(({button})=>button.get_child().get_child_at_index(1).icon_type!=imports.gi.St.IconType.SYMBOLIC).length"
+symbolic = "ap._categoryButtons.filter(({button})=>button.get_child().get_child_at_index(1).gicon).length"    # colorido = ícone original da categoria
 check("categorias usam ícones simbólicos por padrão", js(symbolic) == "0")
 option("symbolic-categories", False)
+js("new imports.gi.Cinnamon.Screenshot().screenshot(false,'%s/coloridos.png',false,()=>{});1" % os.environ.get("SHOT_DIR", os.environ["NEST_DIR"]))
+time.sleep(0.6)
 check("ícones coloridos são a alternativa", int(js(symbolic)) >= 5, js(symbolic))
 center = json.loads(js("var m=ap.menu.actor,w=global.workspace_manager.get_active_workspace().get_work_area_for_monitor(0);"
                        "JSON.stringify([m.x+m.width/2-w.x-w.width/2,m.y+m.height/2-w.y-w.height/2])"))
