@@ -3,14 +3,14 @@
 **Um tema com blur para o Cinnamon.** Painel, menus e janelas de vidro, cantos
 arredondados em tudo, modos claro e escuro. Feito para o Linux Mint 27.
 
-[Compare antes e depois arrastando a imagem](https://@OWNER_LOWER@.github.io/mintd-glass/) · [English](README.md)
+[Compare antes e depois arrastando a imagem](https://dionatansimioni.github.io/mintd-glass/) · [English](README.md)
 
 ![MintD Glass no modo escuro](docs/img/menu-after.webp)
 
 ## Instalar
 
 ```sh
-git clone https://github.com/@OWNER@/mintd-glass.git
+git clone https://github.com/dionatansimioni/mintd-glass.git
 cd mintd-glass
 ./install.sh
 ```

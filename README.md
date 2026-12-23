@@ -3,14 +3,14 @@
 **A blur theme for Cinnamon.** Frosted glass panel, menus and windows, rounded
 corners everywhere, light and dark modes. Made for Linux Mint 27.
 
-[Compare before and after with a slider](https://@OWNER_LOWER@.github.io/mintd-glass/) · [Português](README.pt-BR.md)
+[Compare before and after with a slider](https://dionatansimioni.github.io/mintd-glass/) · [Português](README.pt-BR.md)
 
 ![MintD Glass, dark mode](docs/img/menu-after.webp)
 
 ## Install
 
 ```sh
-git clone https://github.com/@OWNER@/mintd-glass.git
+git clone https://github.com/dionatansimioni/mintd-glass.git
 cd mintd-glass
 ./install.sh
 ```
