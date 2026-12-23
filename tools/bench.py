@@ -141,9 +141,10 @@ def check(name, ok, detail=""):
         _failures.append(name)
 
 
-def finish():
+def finish(ignore=None):
+    """ignore: trecho de mensagens de erro que não são do tema."""
     log = pathlib.Path(os.environ["NEST_LOG"]).read_text(errors="replace")
-    bad = [line for line in log.splitlines() if LOG_ERRORS.search(line)]
+    bad = [line for line in log.splitlines() if LOG_ERRORS.search(line) and not (ignore and ignore in line)]
     check("log sem erros", not bad, " | ".join(bad[:3])[:500])
     print(f"\n{len(_failures)} falha(s)")
     sys.exit(bool(_failures))

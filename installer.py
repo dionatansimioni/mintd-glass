@@ -40,11 +40,12 @@ OLD_MARK = ("/* >>> diolinux-theme */\n", "/* <<< diolinux-theme */\n")
 OLD_UUIDS = {"diolinux-glass@diolinux.com.br": UUID, "diolinux-menu@diolinux.com.br": MENU}
 
 CINNAMON, IFACE = "org.cinnamon", "org.cinnamon.desktop.interface"
+BACKGROUND = "org.cinnamon.desktop.background"
 # Chaves que o tema altera e que são salvas e restauradas.
 KEYS = [(CINNAMON, k) for k in ("enabled-extensions", "enabled-applets", "panels-height", "panel-zone-icon-sizes")] + [
     ("org.cinnamon.theme", "name"), (IFACE, "gtk-theme"), (IFACE, "icon-theme"), (IFACE, "font-name"),
     ("org.cinnamon.desktop.wm.preferences", "titlebar-font"), ("org.nemo.desktop", "font"),
-    ("org.cinnamon.desktop.background", "picture-uri"), ("org.x.apps.portal", "color-scheme"),
+    (BACKGROUND, "picture-uri"), (BACKGROUND, "picture-uri-list"), ("org.x.apps.portal", "color-scheme"),
     ("org.x.velocitty", "palette"), ("org.x.velocitty", "color-scheme")]
 WINDOW_LIST = "grouped-window-list@cinnamon.org"
 ICON_SIZE = 32
@@ -73,7 +74,10 @@ def save_backup():
         s = setting(schema, key)
         if s:
             value = s.get_user_value(key)
-            data[f"{schema} {key}"] = value.print_(True) if value else None
+            value = value.print_(True) if value else None
+            # Ao atualizar, uma chave nova pode já ter o nosso papel de parede.
+            ours = value and any(f"/backgrounds/{name}/" in value for name in ("mintd-glass", "diolinux"))
+            data[f"{schema} {key}"] = None if ours else value
     STATE.mkdir(parents=True, exist_ok=True)
     BACKUP.write_text(json.dumps(data, indent=1))
 
@@ -81,7 +85,12 @@ def save_backup():
 def restore_backup():
     if not BACKUP.exists():
         return
-    for name, value in json.loads(BACKUP.read_text()).items():
+    data = json.loads(BACKUP.read_text())
+    if data.get(f"{BACKGROUND} picture-uri-list"):
+        # O Cinnamon 6.8 passa picture-uri para a lista e o esvazia. Voltar ao valor
+        # padrão contaria como um novo pedido e substituiria a lista restaurada.
+        data[f"{BACKGROUND} picture-uri"] = "''"
+    for name, value in data.items():
         schema, key = name.split()
         s = setting(schema, key)
         if s:
@@ -323,7 +332,7 @@ def set_mode(mode):
     put("org.x.apps.portal", "color-scheme", f"prefer-{mode}")
     put("org.x.velocitty", "palette", "MintD-Glass")
     put("org.x.velocitty", "color-scheme", mode)
-    put("org.cinnamon.desktop.background", "picture-uri",
+    put(BACKGROUND, "picture-uri",
         (DATA / f"backgrounds/mintd-glass/mintd-{mode}.jpg").as_uri())
 
 

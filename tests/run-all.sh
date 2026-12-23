@@ -14,7 +14,8 @@ python3 tests/test_installer.py >"$out/instalador" 2>&1 & b=$!
   NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 70 tools/nested.sh python3 tests/alignment_checks.py & align=$!
   NEST_SIZE=1600x1000 NEST_SCALE=1.25 NEST_SETUP=$PWD/tests/nested-setup.sh timeout 40 tools/nested.sh python3 tests/menu_checks.py || rc=1; wait $align || rc=1
   echo "=== diálogos, opções do menu e forma das janelas"
-  { timeout 50 tools/nested.sh python3 tests/shape_checks.py; a=$?; timeout 40 tools/nested.sh python3 tests/layers_checks.py && exit $a; } & shape=$!
+  { timeout 50 tools/nested.sh python3 tests/shape_checks.py; a=$?; timeout 40 tools/nested.sh python3 tests/layers_checks.py || a=1
+    env -u NEST_SETUP timeout 75 tools/nested.sh python3 tests/wallpaper_checks.py && exit $a; } & shape=$!
   NEST_SIZE=1920x1080 NEST_SCALE=1.25 timeout 90 tools/nested.sh python3 tests/dialog_checks.py || rc=1; wait $shape || rc=1; exit $rc; } >"$out/extensao" 2>&1 & c=$!
 cjs tests/rules/run.js >"$out/regras" 2>&1 & e=$!
 python3 tests/test_publish.py >"$out/publicacao" 2>&1 & f=$!
