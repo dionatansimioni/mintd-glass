@@ -177,6 +177,12 @@ var WindowBlur = class {
         this._scene.add_child(Main.createFullScreenBackground());
         this._surface = new BlurSurface(this._scene, radius);
         actor.insert_child_at_index(this._surface.frame, 0);
+        // Quando o app cria ou remove uma superfície, o Muffin renumera todas a
+        // partir do zero e empurra o blur para cima delas. Espera ele terminar.
+        this._lower = new BeforeRedraw(() => actor.set_child_at_index(this._surface.frame, 0));
+        this._orderId = actor.connect('notify::first-child', () => {
+            if (!this._closed && actor.get_first_child() !== this._surface.frame) this._lower.queue();
+        });
         this._movedId = this._win.connect('position-changed', () => this.sync());
         this.restack();
     }
@@ -225,9 +231,12 @@ var WindowBlur = class {
 
     destroy(targetGone = false) {
         this._win.disconnect(this._movedId);
+        this._closed = true;    // ao morrer, a janela ainda perde as superfícies uma a uma
+        this._lower.cancel();
         this._layers.forEach(layer => layer.destroy());
         this._layers.clear();
         if (targetGone) return;    // o frame é filho da janela e morre com ela
+        this._actor.disconnect(this._orderId);
         this._surface.frame.destroy();
     }
 };
