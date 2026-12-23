@@ -1,0 +1,4 @@
+/* PROVISÓRIO (protótipo): será movido para o tema do Cinnamon. */
+#panel.panel-bottom, #panel.panel-top { background-color: rgba(24, 24, 28, 0.55); }
+.menu, .menu.appmenu-background { background-color: rgba(24, 24, 28, 0.60); border-radius: 14px; }
+.appmenu-background .appmenu-sidebar { background-color: rgba(255, 255, 255, 0.05); }
